@@ -4,12 +4,11 @@ import TextComponent from "scene/components/TextComponent";
 import FRAK from "Helpers";
 import type Engine from "engine/Engine";
 import Shader from "./shaders/Shader";
+import fallbackTextures from "rendering/materials/FallbackTextures";
 import type DefinitionsHelper from "./DefinitionsHelper";
 
 declare global {
-	var WebGLDebugUtils: any,
-		fallbackTexture: any,
-		fallbackCubeTexture: any;
+	var WebGLDebugUtils: any;
 }
 
 interface ShaderCache {
@@ -209,10 +208,9 @@ class RenderingContext {
 		engine.WhiteTexture.loaded = false;
 		engine.WhiteTexture.clearImage(ctx, [0xFF, 0xFF, 0xFF, 0xFF]);
 
-		// Reset global fallback textures
-		if (fallbackTexture) { fallbackTexture.onContextRestored(ctx); }
-
-		if (fallbackCubeTexture) { fallbackCubeTexture.onContextRestored(ctx); }
+		// Reset shared fallback textures
+		fallbackTextures.texture?.onContextRestored(ctx);
+		fallbackTextures.cubeTexture?.onContextRestored(ctx);
 
 		this.shaderCache = {};
 

@@ -2,9 +2,13 @@ import BoundingVolume from 'scene/geometry/BoundingVolume';
 import BoundingSphere from 'scene/geometry/BoundingSphere';
 import BoundingBox from 'scene/geometry/BoundingBox';
 
-declare global {
-	var RayTestLocalCache: any;
-}
+/** Scratch vectors shared by ray intersection tests */
+const RayTestLocalCache = [
+	vec3.create(),
+	vec3.create(),
+	vec3.create(),
+	vec3.create(),
+];
 
 /** Ray class */
 class Ray {

@@ -30,7 +30,8 @@ class BoundingVolume extends Serializable {
 	}
 }
 
-globalThis.BoundingVolumeVectorCache = [
+/** Scratch vectors shared by bounding volume calculations */
+export const BoundingVolumeVectorCache = [
 	vec3.create(),
 	vec3.create(),
 	vec3.create()

@@ -64,11 +64,4 @@ class RayTestResult {
 	}
 }
 
-globalThis.RayTestLocalCache = [
-	vec3.create(),
-	vec3.create(),
-	vec3.create(),
-	vec3.create()
-];
-
 export default RayTestResult;

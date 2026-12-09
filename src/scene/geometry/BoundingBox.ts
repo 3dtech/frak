@@ -1,9 +1,8 @@
-import BoundingVolume from 'scene/geometry/BoundingVolume';
+import BoundingVolume, { BoundingVolumeVectorCache } from 'scene/geometry/BoundingVolume';
+import Plane from 'scene/geometry/Plane';
 
-declare global {
-	var BoundingVolumeVectorCache: any;
-	var AABBPlaneCache: any;
-}
+/** Scratch plane for triangle intersection tests */
+const AABBPlaneCache = new Plane();
 
 /**
  * Axis aligned bounding box class

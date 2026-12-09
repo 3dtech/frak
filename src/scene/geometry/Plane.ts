@@ -116,5 +116,4 @@ class Plane {
 	}
 }
 
-globalThis.AABBPlaneCache = new Plane();
 export default Plane;

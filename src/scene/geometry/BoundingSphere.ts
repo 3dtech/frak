@@ -1,8 +1,4 @@
-import BoundingVolume from 'scene/geometry/BoundingVolume';
-
-declare global {
-	var BoundingVolumeVectorCache: any;
-}
+import BoundingVolume, { BoundingVolumeVectorCache } from 'scene/geometry/BoundingVolume';
 
 /** BoundingSphere class */
 class BoundingSphere extends BoundingVolume {

@@ -1,6 +1,7 @@
 import Serializable from 'scene/Serializable.js'
 import Texture from 'rendering/materials/Texture.js'
 import CubeTexture from 'rendering/materials/CubeTexture.js'
+import fallbackTextures from 'rendering/materials/FallbackTextures';
 
 /** Samplers are used as parameters for shaders.
 
@@ -56,9 +57,6 @@ import CubeTexture from 'rendering/materials/CubeTexture.js'
 	shader.unbindTextures(textures);
 	</pre>
 */
-globalThis.fallbackTexture=false;	// Doesn't exist by default, but will be loaded before texture is loaded or if it is not passed to sampler
-globalThis.fallbackCubeTexture=false;
-
 class Sampler extends Serializable {
 	name: any;
 	texture: any;
@@ -77,30 +75,30 @@ class Sampler extends Serializable {
 	}
 
 	createFallbackTexture(context): any {
-		fallbackTexture=new Texture(context);
+		fallbackTextures.texture=new Texture(context);
 		var canvas = document.createElement("canvas");
 		canvas.width=2;
 		canvas.height=2;
 		var ctx = canvas.getContext("2d");
 		ctx.fillStyle = "rgb(255,255,255)";
 		ctx.fillRect(0,0,2,2);
-		fallbackTexture.setImage(context, canvas);
+		fallbackTextures.texture.setImage(context, canvas);
 	}
 
 	createFallbackCubeTexture(context): any {
-		fallbackCubeTexture = new CubeTexture(context);
+		fallbackTextures.cubeTexture = new CubeTexture(context);
 		var canvas = document.createElement("canvas");
 		canvas.width=2;
 		canvas.height=2;
 		var ctx = canvas.getContext("2d");
 		ctx.fillStyle = "rgb(255,255,255)";
 		ctx.fillRect(0,0,2,2);
-		fallbackCubeTexture.setFace(context, CubeTexture.FRONT, canvas, true);
-		fallbackCubeTexture.setFace(context, CubeTexture.BACK, canvas, true);
-		fallbackCubeTexture.setFace(context, CubeTexture.LEFT, canvas, true);
-		fallbackCubeTexture.setFace(context, CubeTexture.RIGHT, canvas, true);
-		fallbackCubeTexture.setFace(context, CubeTexture.TOP, canvas, true);
-		fallbackCubeTexture.setFace(context, CubeTexture.BOTTOM, canvas, true);
+		fallbackTextures.cubeTexture.setFace(context, CubeTexture.FRONT, canvas, true);
+		fallbackTextures.cubeTexture.setFace(context, CubeTexture.BACK, canvas, true);
+		fallbackTextures.cubeTexture.setFace(context, CubeTexture.LEFT, canvas, true);
+		fallbackTextures.cubeTexture.setFace(context, CubeTexture.RIGHT, canvas, true);
+		fallbackTextures.cubeTexture.setFace(context, CubeTexture.TOP, canvas, true);
+		fallbackTextures.cubeTexture.setFace(context, CubeTexture.BOTTOM, canvas, true);
 	}
 
 	/** Binds sampler to uniform.  Must be paired with corresponding unbind call.
@@ -112,10 +110,10 @@ class Sampler extends Serializable {
 		context.gl.uniform1i(uniformLocation, slotIndex);
 
 		if(!this.texture || !this.texture.loaded) {
-			if(!fallbackTexture) {
+			if(!fallbackTextures.texture) {
 				this.createFallbackTexture(context);
 			}
-			fallbackTexture.bind(context);
+			fallbackTextures.texture.bind(context);
 			return;
 		}
 		this.texture.bind(context);
@@ -125,7 +123,7 @@ class Sampler extends Serializable {
 	unbind(context, uniformLocation, slotIndex): any {
 		context.gl.activeTexture(slotIndex+context.gl.TEXTURE0);
 		if(!this.texture || !this.texture.loaded) {
-			fallbackTexture.unbind(context);
+			fallbackTextures.texture.unbind(context);
 			return;
 		}
 		this.texture.unbind(context);

@@ -1,5 +1,3 @@
-import Plane from "scene/geometry/Plane";
-
 declare global {
 	var vec2: any;
 	var vec3: any;
@@ -10,12 +8,6 @@ declare global {
 
 	var jDataView: any;
 	var WebGLDebugUtils: any;
-
-	var BoundingVolumeVectorCache: any[];
-	var RayTestLocalCache: any[];
-	var AABBPlaneCache: Plane;
-	var fallbackCubeTexture: any;
-	var fallbackTexture: any;
 }
 
 export {}
