@@ -1,97 +1,59 @@
-import { copyFile, readFile } from "node:fs/promises";
-import { dirname, isAbsolute, join, relative } from "node:path";
+import { copyFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import { argv, exit } from "node:process";
 import { fileURLToPath } from "node:url";
-import dts from "unplugin-dts-bundle-generator/esbuild";
+import dts from "unplugin-dts-bundle-generator/vite";
+import { build, normalizePath } from "vite";
 import pkg from "./package.json" with { type: "json" };
 
-import { build } from "esbuild";
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const SRC_DIR = resolve(__dirname, "src");
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
+/**
+ * Resolves bare imports like "scene/Node" against src/, mirroring the
+ * tsconfig "baseUrl": "./src" setting that esbuild used to pick up.
+ */
+const baseUrlPlugin = {
+	name: "frak-base-url",
+	enforce: "pre",
+	resolveId(source) {
+		if (source.startsWith(".") || source.startsWith("/") || source.includes(":") || source.includes("?")) {
+			return null;
+		}
 
-let wasmPlugin = {
-	name: "wasm",
-	setup(build) {
-		// Resolve ".wasm" files to a path with a namespace
-		build.onResolve({ filter: /\.wasm$/ }, args => {
-			let relativePath = relative(
-				__dirname,
-				isAbsolute(args.path) ?
-					args.path :
-					join(args.resolveDir, args.path),
-			);
+		// Like TypeScript, let "foo.js" refer to "foo.ts"
+		const base = source.replace(/\.[jt]s$/, "");
 
-			// If this is the import inside the stub module, import the
-			// binary itself. Put the path in the "wasm-binary" namespace
-			// to tell our binary load callback to load the binary file.
-			if (args.namespace === "wasm-stub") {
-				return {
-					path: relativePath,
-					namespace: "wasm-binary",
-				};
+		for (const ext of [".ts", ".js", "/index.ts"]) {
+			const candidate = resolve(SRC_DIR, base + ext);
+			if (existsSync(candidate)) {
+				// Normalize so IDs match Vite's own resolution (forward slashes on
+				// Windows), otherwise modules imported both ways get bundled twice
+				return normalizePath(candidate);
 			}
+		}
 
-			// Otherwise, generate the JavaScript stub module for this
-			// ".wasm" file. Put it in the "wasm-stub" namespace to tell
-			// our stub load callback to fill it with JavaScript.
-			//
-			// Resolve relative paths to absolute paths here since this
-			// resolve callback is given "resolveDir", the directory to
-			// resolve imports against.
-			if (args.resolveDir === "") {
-				return; // Ignore unresolvable paths
-			}
-
-			return {
-				path: relativePath,
-				namespace: "wasm-stub",
-			};
-		});
-
-		// Virtual modules in the "wasm-stub" namespace are filled with
-		// the JavaScript code for compiling the WebAssembly binary. The
-		// binary itself is imported from a second virtual module.
-		build.onLoad(
-			{
-				filter: /.*/,
-				namespace: "wasm-stub",
-			},
-			async args => ({
-				contents: `import wasm from ${JSON.stringify(args.path)}
-        export default (imports) =>
-          WebAssembly.instantiate(wasm, imports).then(
-            result => result.instance.exports)`,
-			}),
-		);
-
-		// Virtual modules in the "wasm-binary" namespace contain the
-		// actual bytes of the WebAssembly file. This uses esbuild's
-		// built-in "binary" loader instead of manually embedding the
-		// binary data inside JavaScript code ourselves.
-		build.onLoad(
-			{
-				filter: /.*/,
-				namespace: "wasm-binary",
-			},
-			async args => ({
-				contents: await readFile(args.path),
-				loader: "binary",
-			}),
-		);
+		return null;
 	},
 };
 
 const module = argv.includes("--module");
-for (const v of ["debug", "min"]) {
-	const moduleString = v === "min" ? "" : ".debug";
-	const OUTPUT_PATH = `builds/frak${module ? moduleString : `-${pkg.version}.${v}`}.js`;
-	const plugins = [wasmPlugin];
-	if (module && v === "min") { // Output types only once
-		console.log(`Generating type definitions for ${OUTPUT_PATH.replace(/\.js$/, ".d.ts")}`);
+
+async function buildVariant(v) {
+	const minify = v === "min";
+	const moduleString = minify ? "" : ".debug";
+	const fileName = `frak${module ? moduleString : `-${pkg.version}.${v}`}.js`;
+	const OUTPUT_PATH = `builds/${fileName}`;
+	const plugins = [baseUrlPlugin];
+
+	if (module && minify) { // Output types only once
+		const dtsName = fileName.replace(/\.js$/, ".d.ts");
+
+		console.log(`Generating type definitions for builds/${dtsName}`);
 
 		plugins.push(dts({
-			outfile: OUTPUT_PATH.replace(/\.js$/, ".d.ts"),
+			fileName: dtsName,
 			output: {
 				exportReferencedTypes: false,
 				noBanner: true,
@@ -99,32 +61,55 @@ for (const v of ["debug", "min"]) {
 		}));
 	}
 
-	build({
-		entryPoints: ["src/entry.ts"],
-		bundle: true,
-		format: module ? "esm" : "iife",
-		minify: v === "min",
-		outfile: OUTPUT_PATH,
+	await build({
+		configFile: false,
+		logLevel: "warn",
+		publicDir: false,
 		plugins,
-		loader: {
-			".glsl": "text",
-			".frag": "text",
-			".vert": "text",
+		build: {
+			outDir: "builds",
+			emptyOutDir: false,
+			minify,
+			sourcemap: false,
+			target: "esnext",
+			lib: {
+				entry: resolve(__dirname, "src/entry.ts"),
+				formats: [module ? "es" : "iife"],
+
+				// IIFE needs a global name; the engine registers its own globals
+				// (FRAK, etc.) so this one is just a namespace for the exports
+				name: "FrakExports",
+				fileName: () => fileName,
+			},
+			rolldownOptions: {
+				// dts generation is slow by nature; skip the timing warning
+				checks: { pluginTimings: false },
+				output: {
+					// IIFE exposes named exports + default on FrakExports
+					exports: "named",
+
+					// Keep everything in one file, like the esbuild build did
+					codeSplitting: false,
+				},
+			},
 		},
-	})
-	.then(() => {
-		console.log(`Build written to ${OUTPUT_PATH}`);
+	});
 
-		if (module) {
-			return new Promise(() => {});
-		}
+	console.log(`Build written to ${OUTPUT_PATH}`);
 
-		return copyFile(
-			OUTPUT_PATH,
-			OUTPUT_PATH.replace(`-${pkg.version}`, "-latest"),
-		).then(() => {
-			console.log(`Latest build written to ${OUTPUT_PATH.replace(`-${pkg.version}`, "-latest")}`);
-		});
-	})
-	.catch(() => exit(1));
+	if (!module) {
+		const latest = OUTPUT_PATH.replace(`-${pkg.version}`, "-latest");
+
+		await copyFile(OUTPUT_PATH, latest);
+		console.log(`Latest build written to ${latest}`);
+	}
+}
+
+try {
+	for (const v of ["debug", "min"]) {
+		await buildVariant(v);
+	}
+} catch (e) {
+	console.error(e);
+	exit(1);
 }

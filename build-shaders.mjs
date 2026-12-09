@@ -39,10 +39,10 @@ async function main() {
 		}
 	}
 
-	let js = `// @ts-nocheck: Imports are fine with esbuild and TS doesn't let us turn off a single error type\n`;
+	let js = `// @ts-nocheck: Imports are fine with Vite and TS doesn't let us turn off a single error type\n`;
 	for (let profile in output) {
 		for (const [path, shader] of Object.entries(output[profile])) {
-			js += `import ${shader} from '${ASSETS_RELATIVE_PATH}/${path}';\n`;
+			js += `import ${shader} from '${ASSETS_RELATIVE_PATH}/${path}?raw';\n`;
 		}
 	}
 
