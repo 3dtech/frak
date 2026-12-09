@@ -6,7 +6,10 @@ import BuiltInShaders from 'rendering/shaders/BuiltInShaders';
 import type AssetServer from 'loading/AssetServer';
 
 /**
- * Used by AssetsManager to load shaders.
+ * Loads shaders. Usually used through AssetsManager.addShader()/addShaderSource().
+ *
+ * Shaders bundled with the engine (assets/shaders, built by build-shaders.mjs) are taken from
+ * memory; anything else is fetched relative to the assets path.
  */
 class ShadersManager extends Manager<ShaderDescriptor, Shader> {
 	context: any;
@@ -38,6 +41,7 @@ class ShadersManager extends Manager<ShaderDescriptor, Shader> {
 		this.textManager = new TextManager(undefined, this.assetServer);
 	}
 
+	/** Sets up legacy shader names that map to current built-in shaders */
 	setAliases(): any {
 		this.aliases = {
 			'lines': ['shaders/lines', 'shaders/lines'],
@@ -50,21 +54,30 @@ class ShadersManager extends Manager<ShaderDescriptor, Shader> {
 		};
 	}
 
+	/** @return Path of a shader in the legacy webgl2 bundle */
 	bundle(shaderName): any {
 		return `shaders/webgl2/${shaderName}`;
 	}
 
+	/**
+	 * @param name Snippet name without the "shaders/" prefix, e.g. "snippets/pbr.glsl"
+	 * @return Source of a built-in GLSL snippet
+	 */
 	getSnippet(name: string): string {
 		return BuiltInShaders['snippets'][`shaders/${name}`];
 	}
 
+	/** Queues a shader from separate vertex and fragment files. See AssetsManager.addShader() */
 	add(vertexSource, fragmentSource, definitions?): Shader {
 		vertexSource = this.sourceCallback(vertexSource);
 		fragmentSource = this.sourceCallback(fragmentSource);
 		return this.addDescriptor(new ShaderDescriptor(vertexSource, fragmentSource, definitions));
 	}
 
-	/** Adds both vertex and fragment shader by appending .vert and .frag to source */
+	/**
+	 * Queues a shader from `<source>.vert` and `<source>.frag`, resolving legacy aliases such as
+	 * "diffuse". See AssetsManager.addShaderSource()
+	 */
 	addSource(source: string, definitions?: string[]): Shader {
 		let vert = source;
 		let frag = source;

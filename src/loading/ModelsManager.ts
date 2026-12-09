@@ -11,7 +11,11 @@ import type AssetServer from 'loading/AssetServer';
 
 type Loader = (manager: ModelsManager, descriptor: ModelDescriptor, resource: Node, data: ArrayBuffer) => Promise<void>;
 
-/** Models manager is used to load entire models together with shaders and textures. */
+/**
+ * Loads models together with their shaders and textures. Supports glTF (.gltf/.glb), the legacy
+ * FRAK JSON format and the legacy binary .data format; add formats with registerLoader().
+ * Usually used through AssetsManager.addModel().
+ */
 class ModelsManager extends Manager<ModelDescriptor, Node> {
 	private readonly loaders: Map<string, Loader> = new Map();
 
@@ -97,7 +101,10 @@ class ModelsManager extends Manager<ModelDescriptor, Node> {
 	}
 
 	/**
-	 *
+	 * Queues a model. See AssetsManager.addModel().
+	 * @param source Path or URL, relative paths are prefixed with the assets path
+	 * @param format Format name, or 'auto' to use the file extension
+	 * @return Node that the loaded model is added under
 	 */
 	add(source, format?): any {
 		source = this.sourceCallback(source);
@@ -105,9 +112,6 @@ class ModelsManager extends Manager<ModelDescriptor, Node> {
 		return this.addDescriptor(new ModelDescriptor(source, format));
 	}
 
-	/**
-	 *
-	 */
 	// eslint-disable-next-line @typescript-eslint/class-methods-use-this
 	createResource() {
 		return new Node();
@@ -126,11 +130,13 @@ class ModelsManager extends Manager<ModelDescriptor, Node> {
 			((this.texturesManager.getProgress() + this.shadersManager.getProgress()) / 2.0 / this.getTotalItems());
 	}
 
-	/** Starts loading all currently added resources recursively.
-		This method will return immediately. Callback will be called once
-		there are no more queued or loading items waiting.
-		@param callback Callback called once all resources have been loaded
-		@param progressCallback Callback called when progress of this manager has changed */
+	/**
+	 * Loads all queued models, then the shaders and textures they requested.
+	 * Note: the callback runs when the models themselves are done, before their textures and
+	 * shaders; await the returned promise, or use AssetsManager.load(), to wait for everything.
+	 * @param callback Called once the queued models are loaded
+	 * @param progressCallback Called when progress of this manager has changed
+	 */
 	async load(callback?, progressCallback?) {
 		await super.load(callback, progressCallback);
 
@@ -138,9 +144,6 @@ class ModelsManager extends Manager<ModelDescriptor, Node> {
 		await this.texturesManager.load();
 	}
 
-	/**
-	 *
-	 */
 	async loadResource(modelDescriptor: ModelDescriptor, resource: Node) {
 		const descriptor = this.descriptorCallback(modelDescriptor);
 
@@ -163,7 +166,12 @@ class ModelsManager extends Manager<ModelDescriptor, Node> {
 		}
 	}
 
-	/** Register a function to load a model for the given model format */
+	/**
+	 * Registers a loader for a model format, replacing any existing one. With format 'auto' the
+	 * format is the file extension, so register under the extension to support new file types.
+	 * @param format Format name / file extension, without the dot
+	 * @param loader Fills `resource` (a Node) from the file's bytes
+	 */
 	registerLoader(format: string, loader: Loader) {
 		this.loaders.set(format, loader);
 	}

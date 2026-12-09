@@ -1,8 +1,18 @@
 import Descriptor from '../scene/descriptors/Descriptor';
 import AssetServer from 'loading/AssetServer';
 
-/** Generic manager class extended by all other manager classes
-	except for AssetsManager that groups together instances of other managers. */
+/**
+ * Base class for the per-type asset managers (models, textures, shaders, text).
+ *
+ * Loading is two-step: `add...()` / addDescriptor() immediately returns a resource object that is
+ * still empty, and load() fills it in. Requests are deduplicated: adding the same descriptor
+ * again returns the same resource, whether it is queued, loading or already cached.
+ *
+ * Most code should go through AssetsManager rather than individual managers.
+ *
+ * Subclasses implement createResource() and loadResource(). By convention loadResource()
+ * rejects with the descriptor itself on failure.
+ */
 class Manager<T extends Descriptor, R> {
 	path: string;
 	assetServer: AssetServer;
@@ -67,9 +77,12 @@ class Manager<T extends Descriptor, R> {
 	}
 
 	// Public methods
-	/** Adds descriptor to loading queue
-		@param descriptor Descriptor type
-		@return Resource described by the descriptor that will eventually be loaded */
+	/**
+	 * Queues a descriptor for loading, unless an identical one is already cached, loading or
+	 * queued. Nothing is fetched until load() is called.
+	 * @param descriptor Describes the resource to load
+	 * @return The resource; it is filled in once loaded. Identical descriptors share one resource
+	 */
 	addDescriptor(descriptor: T): R {
 		// Search for resource in cache
 		var resource = this.cache[descriptor.serialize(['id'])];
@@ -108,23 +121,28 @@ class Manager<T extends Descriptor, R> {
 		return null;
 	}
 
-	/** Removes resource referenced by descriptor from cache, if it is cached */
+	/**
+	 * Removes a resource from the cache, so the next request loads it again.
+	 * @param descriptor The cache key, i.e. `descriptor.serialize(['id'])`, not the descriptor itself
+	 */
 	removeFromCache(descriptor): any {
 		delete this.cache[descriptor];
 		this.cacheSize--;
 	}
 
-	/** Cleans resource cache */
+	/** Forgets all cached resources. Does not free GPU resources held by them */
 	cleanCache(): any {
 		this.cache={};
 		this.cacheSize=0;
 	}
 
-	/** Starts loading all currently added resources recursively.
-		This method will return immediately. Callback will be called once
-		there are no more queued or loading items waiting.
-		@param callback Callback called once all resources have been loaded
-		@param progressCallback Callback called when progress of this manager has changed */
+	/**
+	 * Starts loading everything queued so far. Failed resources are logged and skipped; they do
+	 * not reject the returned promise.
+	 * @param callback Called once nothing is queued or loading any more
+	 * @param progressCallback Called with getProgress() each time a resource finishes
+	 * @return Resolves when the resources queued by this call have settled
+	 */
 	async load(callback?, progressCallback?) {
 		if(progressCallback) {
 			this.progressCallbacks.push(progressCallback);
@@ -175,6 +193,7 @@ class Manager<T extends Descriptor, R> {
 	}
 
 	// Private methods
+	/** Removes a descriptor from the loading list */
 	removeLoadedResource(descriptor): any {
 		for (var i in this.loading) {
 			if (this.loading[i][0]===descriptor) {
@@ -184,6 +203,7 @@ class Manager<T extends Descriptor, R> {
 		}
 	}
 
+	/** Calls and clears the callbacks registered through load() */
 	callDoneCallbacks(): any {
 		var doneCallbacks=this.callbacks;
 		this.callbacks=[];
@@ -198,9 +218,13 @@ class Manager<T extends Descriptor, R> {
 		throw "createResource not implemented by this instance of Manager";
 	}
 
-	/** Must load given resource from location described by descriptor
-		@param descriptor Instance of resource descriptor
-		@param resource Resource that will be loaded (created with createResource) */
+	/**
+	 * Must load given resource from location described by descriptor
+	 * @param descriptor Instance of resource descriptor
+	 * @param resource Resource that will be loaded (created with createResource)
+	 * @return The descriptor (after descriptorCallback) and the loaded resource
+	 * @throws The descriptor, on failure
+	 */
 	async loadResource(descriptor: T, resource: R): Promise<[T, R]> {
 		throw "loadResource not implemented by this instance of Manager";
 	}

@@ -20,7 +20,14 @@ interface ShaderCache {
 
 type Canvas = HTMLCanvasElement | string | null;
 
-/** Wraps webgl rendering context of canvas */
+/**
+ * Wraps the canvas and its WebGL2 context, plus per-frame rendering state (matrix stacks, the
+ * camera being rendered). Available as `engine.context`; `context.gl` is the raw
+ * WebGL2RenderingContext.
+ *
+ * If the page defines WebGLDebugUtils (tests/webgl-debug.js), the context is wrapped to throw on
+ * every GL error and to allow simulating context loss.
+ */
 class RenderingContext {
 	canvas: HTMLCanvasElement;
 	gl: WebGL2RenderingContext;
@@ -30,12 +37,18 @@ class RenderingContext {
 	shadow: any;
 	camera: any;
 	engine: Engine;
+	/** Resolution multiplier for the main render target relative to the canvas; see the renderScale engine option */
 	renderScale = 1;
 	shaderCache: ShaderCache = {};
 
-	/** Constructor
-		@param canvas The canvas element that provides rendering context
-	*/
+	/**
+	 * @param canvas Canvas element, its ID, or a jQuery object wrapping it
+	 * @param engine Engine using this context
+	 * @param contextOptions Passed to getContext("webgl2")
+	 * @param errorCallback Called if the context cannot be created; return true to suppress the
+	 *                      default error banner
+	 * @throws If WebGL2 is unavailable or the canvas is not found
+	 */
 	constructor(canvas: Canvas, engine: Engine, contextOptions?: WebGLContextAttributes, errorCallback?) {
 		if (typeof canvas === "string" && typeof document !== "undefined") {
 			canvas = document.getElementById(canvas) as HTMLCanvasElement;
@@ -104,6 +117,12 @@ class RenderingContext {
 		this.engine = engine; // /< Current engine used for rendering
 	}
 
+	/**
+	 * Returns a variant of a shader compiled with extra #defines, creating and caching it on first
+	 * request.
+	 * @param baseShader Loaded shader to derive from
+	 * @param definitions Definitions to add on top of the base shader's
+	 */
 	selectShader(baseShader: Shader, definitions: DefinitionsHelper): Shader {
 		if (!this.shaderCache[baseShader.hash]) {
 			this.shaderCache[baseShader.hash] = {};
@@ -130,10 +149,15 @@ class RenderingContext {
 		return this.shaderCache[baseShader.hash][definitions.hash];
 	}
 
+	/** @return Source of a built-in GLSL snippet, for #include handling. See ShadersManager.getSnippet() */
 	getShaderSnippet(name: string): string {
 		return this.engine.assetsManager.shadersManager.getSnippet(name);
 	}
 
+	/**
+	 * Debug helper: returns gl.getError(), throwing if the context is lost or, with
+	 * WebGLDebugUtils present, on any error.
+	 */
 	error(): any {
 		if (this.isContextLost()) { throw Error("Context lost"); }
 

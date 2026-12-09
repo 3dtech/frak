@@ -1,7 +1,15 @@
 import Resource from 'scene/components/resources/Resource';
 import ModelDescriptor from 'scene/descriptors/ModelDescriptor';
 
-/** ModelResource component */
+/**
+ * Loads a model when started and adds it as a child of this component's node. Mostly used by
+ * serialized scenes; in code, AssetsManager.addModel() is usually simpler.
+ *
+ *     const resource = new ModelResource();
+ *     resource.descriptor.source = "models/chair.glb";
+ *     resource.onLoaded = () => console.log("chair ready");
+ *     node.addComponent(resource);
+ */
 class ModelResource extends Resource {
 	model: any;
 	engine: any;
@@ -20,8 +28,11 @@ class ModelResource extends Resource {
 		return super.excluded().concat(['model', 'engine']);
 	}
 
-	/** Starts loading the resource
-		@param callback Optional callback called after model has been loaded. Called with arguments (context, engine) */
+	/**
+	 * Requests the model and adds it under this node once loaded. Called automatically on start.
+	 * Does nothing if descriptor.source is empty.
+	 * @param callback Called with (context, engine) after the model has been added
+	 */
 	load(callback?): any {
 		if(!this.descriptor.source) return;
 
@@ -40,7 +51,7 @@ class ModelResource extends Resource {
 		this.load();
 	}
 
-	/** Called when model has been loaded */
+	/** Called after the model has been loaded and added. Override or assign to react */
 	onLoaded() {}
 }
 

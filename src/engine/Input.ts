@@ -42,7 +42,18 @@ const createListener: CreateListener = (
 	return () => target.removeEventListener(name, handler, options);
 };
 
-/** Input manager */
+/**
+ * Turns DOM pointer, wheel and keyboard events into high-level events (click, drag, wheel, pinch,
+ * rotate, key up/down) and dispatches them to every registered Controller. Controllers register
+ * themselves when their node joins the scene, so you rarely use this class directly; available as
+ * `engine.input`.
+ *
+ * Positions passed to controllers are in canvas pixels (canvas.width/height, not CSS pixels),
+ * origin top-left. The position vector is reused between events: copy it if you keep it.
+ *
+ * Pointer events are listened to on the canvas; keyboard events on the whole document.
+ * Listeners are installed by start() (called by Engine.run()) and removed by pause()/stop().
+ */
 class Input {
 	private readonly cacheVec2 = vec2.create();
 	private readonly controllers: Controller[] = [];
@@ -359,13 +370,15 @@ class Input {
 		) as Vec2;
 	}
 
-	/** Pauses input, removes listeners */
+	/** Removes the event listeners, but keeps the canvas' scroll/context menu suppression. start() resumes */
 	pause() {
 		this.removeListeners();
 	}
 
 	/**
-	 *
+	 * Starts sending events to a controller. Done automatically when a Controller's node joins the
+	 * scene. Events are dispatched to controllers in registration order.
+	 * @return False if it was already registered
 	 */
 	registerController(controller: Controller) {
 		const index = this.controllers.indexOf(controller);
@@ -465,20 +478,21 @@ class Input {
 		this.addListener(this.canvas, 'pointerdown', pointerDown);
 	}
 
-	/** Starts input, sets up events */
+	/** Installs the event listeners. Called by Engine.run(); safe to call repeatedly */
 	start() {
 		this.setupMetaEvents();
 		this.setupEvents();
 	}
 
-	/** Stops input, removes all listeners */
+	/** Removes all listeners, including the canvas' scroll/context menu suppression */
 	stop() {
 		this.removeListeners(this.metaListeners);
 		this.removeListeners();
 	}
 
 	/**
-	 *
+	 * Stops sending events to a controller. Done automatically when a Controller leaves the scene.
+	 * @return False if it was not registered
 	 */
 	unregisterController(controller: Controller) {
 		const index = this.controllers.indexOf(controller);
@@ -491,14 +505,13 @@ class Input {
 		return false;
 	}
 
-	/**
-	 *
-	 */
+	/** No-op, kept for backwards compatibility. Events are dispatched as they arrive */
 	// eslint-disable-next-line @typescript-eslint/class-methods-use-this, @typescript-eslint/no-empty-function
 	update() {}
 
 	/**
-	 *
+	 * @deprecated No-op, kept for backwards compatibility. Key bindings are not supported any more;
+	 * override Controller.onKeyDown or poll Controller.key() instead
 	 */
 	// eslint-disable-next-line @stylistic/max-len
 	// eslint-disable-next-line @typescript-eslint/member-ordering, @typescript-eslint/class-methods-use-this, @typescript-eslint/no-empty-function

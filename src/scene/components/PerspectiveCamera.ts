@@ -4,12 +4,22 @@ import type { RenderCallback } from '../../rendering/camera/Camera';
 import Camera from '../../rendering/camera/Camera';
 import type Scene from '../Scene';
 
-/** Camera component providing perspective projection */
+/**
+ * Camera component with a perspective projection. The scene's default camera is one of these.
+ * The aspect ratio and render target follow the canvas size every frame.
+ *
+ * Change fov/near/far through setVerticalFieldOfView() and setClipPlanes(); the fields themselves
+ * are only read when the projection is recalculated.
+ */
 class PerspectiveCamera extends CameraComponent {
+	/** Width / height, updated from the canvas every frame */
 	aspect = 4 / 3;
 
 	/**
-	 *
+	 * Starts at (0, 0, -100) looking at the origin.
+	 * @param fov Vertical field of view in degrees
+	 * @param near Near clipping plane distance
+	 * @param far Far clipping plane distance
 	 */
 	constructor(
 		public fov = 45,
@@ -37,16 +47,11 @@ class PerspectiveCamera extends CameraComponent {
 		this.camera.far = this.far;
 	}
 
-	/**
-	 *
-	 */
 	type(): any {
 		return 'PerspectiveCamera';
 	}
 
-	/**
-	 *
-	 */
+	/** The scene's main camera is not added to the list of additional cameras */
 	onAddScene(node): any {
 		this.useCameraViewMatrix();
 
@@ -57,9 +62,6 @@ class PerspectiveCamera extends CameraComponent {
 		super.onAddScene(node);
 	}
 
-	/**
-	 *
-	 */
 	onRemoveScene(node): any {
 		if (node.scene.cameraComponent === this) {
 			return;
@@ -83,14 +85,12 @@ class PerspectiveCamera extends CameraComponent {
 		this.calculatePerspective();
 	}
 
-	/** Returns the current vertical field of view in degrees.
-		@return The current vertical field of view in degrees {float} */
+	/** @return The current vertical field of view in degrees, read back from the projection matrix */
 	getVerticalFieldOfView(): any {
 		return this.camera.getFieldOfView() * 180.0 / Math.PI;
 	}
 
-	/** Returns the current horizontal field of view in degrees.
-		@return The current vertical field of view in degrees {float} */
+	/** @return The current horizontal field of view in degrees, derived from the vertical one and the aspect ratio */
 	getHorizontalFieldOfView(): any {
 		let vpx = Math.tan(this.camera.getFieldOfView() * 0.5);
 		let hpx = this.aspect * vpx;
@@ -105,9 +105,7 @@ class PerspectiveCamera extends CameraComponent {
 		mat4.invert(this.camera.blockValues.projectionInverse, this.camera.blockValues.projection);
 	}
 
-	/**
-	 *
-	 */
+	/** Updates aspect ratio, render target size, matrices and the camera uniform block. Called every frame */
 	updateCamera(context: RenderingContext) {
 		this.aspect = context.canvas.width / context.canvas.height;
 
@@ -130,9 +128,6 @@ class PerspectiveCamera extends CameraComponent {
 		this.camera.block.update(context);
 	}
 
-	/**
-	 *
-	 */
 	render(context: RenderingContext, scene: Scene, preRenderCallback: RenderCallback, postRenderCallback: RenderCallback) {
 		if (!this.enabled) {
 			return;

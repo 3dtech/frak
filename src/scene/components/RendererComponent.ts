@@ -1,11 +1,16 @@
 import Component from 'scene/components/Component';
 import Engine from "../../engine/Engine";
 
+/** Base class for components that add renderers to the scene, holding their shared render settings */
 class RendererComponent extends Component {
 	protected previousCastShadows: boolean;
+	/** Whether this renders into shadow maps. Change it with setCastShadows() */
 	castShadows: boolean;
+	/** Whether shadows are drawn onto this */
 	receiveShadows: any;
+	/** 0..1 multiplier for lighting; 0 renders unlit */
 	lightContribution: any;
+	/** 0..1 reflectivity */
 	reflectivity: any;
 
 	constructor() {
@@ -38,6 +43,7 @@ class RendererComponent extends Component {
 		return instance;
 	}
 
+	/** Sets castShadows and marks the scene's renderer batches for rebuilding */
 	setCastShadows(castShadows: boolean) {
 		this.castShadows = castShadows;
 		this.previousCastShadows = castShadows;
@@ -52,6 +58,7 @@ class RendererComponent extends Component {
 		}
 	}
 
+	/** Recreates GL resources after a context loss. Called by RenderingContext.restore() */
 	onContextRestored(context) {}
 }
 

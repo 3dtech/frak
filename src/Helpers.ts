@@ -106,6 +106,10 @@ FRAK.isFullscreen = function() {
 	return document.fullscreenElement !== null;
 };
 
+/**
+ * Checks for WebGL 1 support. Note that the engine itself requires WebGL 2, so a true result does
+ * not guarantee the engine can start.
+ */
 FRAK.isWebGLSupported = function() {
 	var canvas = document.createElement('canvas');
 	var _gl = null;
@@ -130,10 +134,12 @@ FRAK.isWebGLSupported = function() {
 	return !!_gl;
 };
 
+/** @return A function calling fnCallback with `this` bound to classScope. Equivalent to fnCallback.bind(classScope) */
 function FrakCallback(classScope, fnCallback) {
 	return function() { return fnCallback.apply(classScope, arguments); };
 }
 
+/** @return A 32-bit integer hash of a string (Java's String.hashCode algorithm). Not cryptographic */
 function stringHash(str: string, seed = 0) {
 	let hash = seed;
 	if (!str || !str.length) return hash;
@@ -145,6 +151,10 @@ function stringHash(str: string, seed = 0) {
 	return hash;
 }
 
+/**
+ * Copies the values of b into a, for keys that a already has; other keys of b are ignored.
+ * Modifies and returns `a`.
+ */
 function merge<A extends {}>(a: A, b: Partial<A>): A {
 	for (const key of Object.keys(a)) {
 		if (b.hasOwnProperty(key)) {

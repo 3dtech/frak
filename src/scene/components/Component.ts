@@ -2,10 +2,40 @@ import Node from 'scene/Node';
 import Serializable from 'scene/Serializable';
 import Engine from '../../engine/Engine';
 
+/**
+ * Base class for everything attached to a Node. Subclass it and override the `on*` hooks you need:
+ *
+ *     class Spinner extends Component {
+ *         speed = 1; // radians per second
+ *         type() { return "Spinner"; }
+ *         onUpdate(engine: Engine) {
+ *             const seconds = engine.fps.getDelta() / 1000;
+ *             this.node.transform.rotate(this.speed * seconds, [0, 1, 0]);
+ *         }
+ *     }
+ *
+ *     node.addComponent(new Spinner());
+ *
+ * Lifecycle, in order: onAdd (attached to a node) → onAddScene (node is in a scene) → onLoad
+ * (queue assets) → onStart (engine running) → onUpdate / onPreRender / onPostRender each frame →
+ * onEnd → onRemoveScene → onRemove.
+ *
+ * Every subclass must override type() to return a non-empty name. onUpdate, onPreRender and
+ * onPostRender are only called for components that override them, so leave them alone if unused.
+ * The default clone() calls the constructor without arguments; override clone()/instantiate()
+ * if the constructor needs arguments or state should be copied.
+ */
 class Component extends Serializable {
+	/**
+	 * How many times per frame onUpdate is called (with pass = 0, 1, ...). Set to 0 to skip
+	 * onUpdate without removing the override
+	 */
 	updatePasses: number;
+	/** Whether onStart has been called and onEnd has not */
 	started: boolean;
+	/** Node this component is attached to, undefined if detached */
 	node: Node;
+	/** Disabled components get no onUpdate calls; renderers hide. Change through enable()/disable() */
 	enabled: boolean;
 
 	constructor() {
@@ -19,25 +49,28 @@ class Component extends Serializable {
 		return ["started", "node"];
 	}
 
-	// Getters
+	/** @return The scene this component's node is in, or a falsy value if not in one */
 	getScene(): any {
 		return this.node?.scene;
 	}
 
 	// Methods
-	/** Call to enable the component */
+	/** Enables the component, calling onEnable if it was disabled and has started */
 	enable(): any {
 		if(!this.enabled && this.started) this.onEnable();
 		this.enabled=true;
 	}
 
-	/** Call to disable the component */
+	/** Disables the component, calling onDisable if it was enabled and has started */
 	disable(): any {
 		if(this.enabled && this.started) this.onDisable();
 		this.enabled=false;
 	}
 
-	/** Creates a new instance of the component */
+	/**
+	 * Creates a copy of this component for Node.instantiate(). Defaults to clone(); override to
+	 * decide which data is shared with the original and which is copied.
+	 */
 	instantiate(): this {
 		return this.clone();
 	}
@@ -79,10 +112,11 @@ class Component extends Serializable {
 		@param engine Starting engine */
 	onStart(context, engine): any {}
 
-	/** Called on node immediately after Component children have started
-
-	@param context Rendering context
-	@param engine Starting engine */
+	/**
+	 * Not called by the engine at the moment; kept for subclasses that call it themselves.
+	 * @param context Rendering context
+	 * @param engine Starting engine
+	 */
 	onAfterStart(context, engine): any {}
 
 	/** Calls onStart method. NB! This is intended as final method and called by FRAK internal functions! */
@@ -90,10 +124,14 @@ class Component extends Serializable {
 		this.onStart(context, engine);
 	}
 
-	/** Called on node before onStart is called and before assets manager
-		has finished loading.
-		@param assetsManager Assets manager that can be used to preload resources
-		@param engine Starting engine */
+	/**
+	 * Called before onStart, so assets can be queued in time. Assets added to the manager here
+	 * are not necessarily loaded by the time onStart runs; use assetsManager.load(callback) to
+	 * wait for them. Not called for components added with Node.addComponent to a node that is
+	 * already in a running scene.
+	 * @param assetsManager Assets manager to queue resources with
+	 * @param engine Starting engine
+	 */
 	onLoad(assetsManager, engine): any {}
 
 	/** Called on node immediately before engine is stopped or
@@ -112,14 +150,22 @@ class Component extends Serializable {
 		@param camera Camera that was rendered */
 	onPostRender(context, camera): any { }
 
-	/** Called when transform absolute is updated */
+	/**
+	 * Called once per frame with the node's absolute transform, after transforms have been
+	 * recalculated, whether or not it changed.
+	 * @param absolute The node's absolute transform (mat4)
+	 */
 	onUpdateTransform(absolute): any { }
 
-	/** Called when Engine requires update
-		@param engine Instance of Engine
-		@param pass Update pass */
+	/**
+	 * Called once per frame (per update pass) while the component is enabled and started.
+	 * Transforms are recalculated after all components have updated.
+	 * @param engine Instance of Engine
+	 * @param pass Update pass, 0 to updatePasses - 1
+	 */
 	onUpdate(engine: Engine, pass) { }
 
+	/** Creates a new instance of the same class by calling its constructor without arguments */
 	clone(): this {
 		return new (this.constructor as any)();
 	}

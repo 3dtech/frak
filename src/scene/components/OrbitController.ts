@@ -1,7 +1,20 @@
 import FlightController from 'scene/components/FlightController';
 import TypeReference from 'scene/TypeReference';
 
-/** Provides restricted flight mode that is used for orbiting. */
+/**
+ * Orbit camera controls: drag to rotate around a target, drag with another button to pan,
+ * wheel or pinch to zoom, two-finger twist to rotate. Add it to the camera node and point
+ * `target` at the Transform to orbit:
+ *
+ *     const orbit = scene.cameraNode.addComponent(new OrbitController());
+ *     orbit.target.value = buildingNode.transform;
+ *     orbit.minimumDistance = 10;
+ *     orbit.maximumDistance = 200;
+ *     orbit.setDistance(50);
+ *
+ * The controller overwrites the camera node's transform every frame while it has a target, so
+ * do not position that camera by other means at the same time.
+ */
 class OrbitController extends FlightController {
 	target: any;
 	panButton: any;
@@ -100,20 +113,27 @@ class OrbitController extends FlightController {
 		this.bind('Q', 'rotateDown', this);
 	}
 
+	/**
+	 * Calls cbOnChange, if set, whenever the user or code changes the view.
+	 * @param action "distance", "rotate", "move" or "accelerate"
+	 */
 	onChange(action, value): any {
 		if(this.cbOnChange && typeof this.cbOnChange === "function"){
 			this.cbOnChange(action, value);
 		}
 	}
 
-	/** Get current zoom level */
+	/** @return Zoom as a 0..1 fraction from minimumDistance (0) to maximumDistance (1) */
 	getZoom(): any {
 		var relativeDistance = this.distance - this.minimumDistance;
 		var range = this.maximumDistance - this.minimumDistance;
 		return (relativeDistance/range);
 	}
 
-	/** Set zoom level based on a percentage */
+	/**
+	 * Sets distance from a 0..1 fraction between minimumDistance (0) and maximumDistance (1).
+	 * @param percentage Fraction from 0 to 1, clamped
+	 */
 	setZoom(percentage): any {
 		percentage = Math.max(0, percentage);
 		var range = this.maximumDistance - this.minimumDistance;
@@ -121,12 +141,16 @@ class OrbitController extends FlightController {
 		this.onChange("distance", this.distance);
 	}
 
+	/** Sets the distance to the target, clamped to [minimumDistance, maximumDistance] */
 	setDistance(_distance): any {
 		this.distance = Math.min(Math.max(_distance, this.minimumDistance), this.maximumDistance);
 		this.onChange("distance", this.distance);
 	}
 
-	/** Zooms in by moving target distance closer */
+	/**
+	 * Moves 1/distanceSteps of the zoom range closer (times zoomSpeed). Ignored while disabled.
+	 * @param deltaTime Multiplier for the step, 1 if omitted
+	 */
 	zoomIn(deltaTime?): any {
 		if (!this.enabled)
 			return;
@@ -136,7 +160,10 @@ class OrbitController extends FlightController {
 		this.onChange("distance", this.distance);
 	}
 
-	/** Zooms out by moving target distance farther */
+	/**
+	 * Moves 1/distanceSteps of the zoom range away (times zoomSpeed). Ignored while disabled.
+	 * @param deltaTime Multiplier for the step, 1 if omitted
+	 */
 	zoomOut(deltaTime?): any {
 		if (!this.enabled)
 			return;
@@ -166,7 +193,11 @@ class OrbitController extends FlightController {
 		this.accelerateDelta([-this.rotationAcceleration, 0.0, 0.0], deltaTime);
 	}
 
-	/** Accelerates by acceleration vector */
+	/**
+	 * Adds to the angular velocity. Ignored while disabled.
+	 * @param accelerationVector Pitch/yaw/roll acceleration (vec3); modified in place
+	 * @param deltaTime Multiplier; required, NaN results if omitted
+	 */
 	accelerateDelta(accelerationVector, deltaTime): any {
 		if (!this.enabled)
 			return;
@@ -176,7 +207,7 @@ class OrbitController extends FlightController {
 	}
 
 	// Events
-	/** Called on each scene update */
+	/** Applies rotation, zoom and pan, and positions the camera node to look at the target */
 	onUpdate(engine, pass): any {
 		super.onUpdate(engine, pass);
 
@@ -209,10 +240,7 @@ class OrbitController extends FlightController {
 	}
 
 
-	/** Called when mouse is moved
-		@param position Position of mouse as vec2
-		@param buttons Buttons as array
-		@param delta Mouse movement delta as vec2 */
+	/** Rotates when dragging with rotateButton, pans when dragging with panButton */
 	onMouseMove(position, button, delta): any {
 		if(this.rotateButton!==false && button == this.rotateButton) this.rotate(delta[1], delta[0]);
 		if(this.panButton!==false && button == this.panButton) this.move(delta[0], delta[1]);
@@ -222,6 +250,11 @@ class OrbitController extends FlightController {
 		this.move(delta[0], delta[1]);
 	}
 
+	/**
+	 * Rotates by a pointer movement, clamping pitch to [minimumPitch, maximumPitch].
+	 * @param xDelta Pitch change, in pixels (scaled by rotationAcceleration)
+	 * @param yDelta Yaw change, in pixels (scaled by rotationAcceleration)
+	 */
 	rotate(xDelta, yDelta): any {
 		var impulse=vec3.create();
 		vec3.scale(impulse, [-xDelta, -yDelta, 0.0], this.rotationAcceleration);
@@ -231,6 +264,10 @@ class OrbitController extends FlightController {
 		this.onChange("rotate", xDelta);
 	}
 
+	/**
+	 * Pans by a pointer movement, relative to the current view direction and scaled by distance.
+	 * Pan is clamped to [minimumPan, maximumPan].
+	 */
 	move(xDelta, yDelta): any {
 		var delta=vec3.create();
 		vec3.scale(delta, this.panXAxis, -xDelta);

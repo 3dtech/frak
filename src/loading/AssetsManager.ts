@@ -5,21 +5,26 @@ import TextManager from "loading/TextManager";
 import type Shader from "../rendering/shaders/Shader";
 import AssetServer from "loading/AssetServer";
 
-/** General assets manager.
-	Example of usage:
-	<pre>
-// Usually you get instance of AssetsManager from instance of Engine, but it can be constructed separately as well:
-var assetsManager=new AssetsManager(renderingContext);            // Create assets manager
-var shader=assetsManager.addShaderSource('shaders/default/test'); // Add shader to loading queue
-var node=assetsManager.addModel("test.data");                     // Add model to loading queue
-
-// Start loading
-assetsManager.load(function() {
-	// All done, use shader and node where model from test.data has been attached
-});
-
-</pre>
-	*/
+/**
+ * Front door for loading assets. Groups the shader, texture, model and text managers, and
+ * reports completion across all of them (including textures and shaders that models pull in).
+ * Every Engine has one as `engine.assetsManager`.
+ *
+ *     const model = engine.assetsManager.addModel("models/building.glb");
+ *     const logo = engine.assetsManager.addTexture("textures/logo.png");
+ *
+ *     engine.assetsManager.load(() => {
+ *         // model and logo are filled in now
+ *         engine.scene.root.addNode(model);
+ *     }, progress => updateProgressBar(progress));
+ *
+ * `add...()` returns the resource object right away; it is empty until loaded. Requests are
+ * cached by path, so adding the same model twice returns the same Node: use
+ * `model.instantiate()` to place it more than once.
+ *
+ * Relative paths are prefixed with the engine's `assetsPath` option. Paths with a URI scheme
+ * are resolved through `assetServer`; register a reader there to load from custom sources.
+ */
 class AssetsManager {
 	managers: any;
 	assetsPath: any;
@@ -32,9 +37,8 @@ class AssetsManager {
 	textManager: any;
 
 	/**
-	 * Constructor
 	 * @param renderingContext Instance of RenderingContext
-	 * @param assetsPath Default search path for any assets requested
+	 * @param assetsPath Prefix for relative asset paths
 	 */
 	constructor(renderingContext, assetsPath) {
 		this.managers = [];
@@ -82,42 +86,59 @@ class AssetsManager {
 		addManager(this.textManager = new TextManager(this.assetsPath, this.assetServer));
 	}
 
-	/** Adds a new texture to textures loading queue
-		@param source Path to texture (url) */
+	/**
+	 * Queues a 2D texture (any image format the browser decodes).
+	 * @param source Path or URL of the image
+	 * @return Texture, empty until loaded
+	 */
 	addTexture(source): any {
 		return this.texturesManager.add(source);
 	}
 
 	/**
-	 * Adds a new model to models loading queue
-	 * @param source Path to model (url)
-	 * @param format Model format ('auto', 'binary' or 'json') [optional]
+	 * Queues a model. Its materials' textures and shaders are queued automatically.
+	 * @param source Path or URL of the model
+	 * @param format 'gltf', 'glb', 'json', 'binary' (legacy .data) or 'auto' (default), which picks
+	 *               the format from the file extension. Pass it explicitly for URLs without one
+	 * @return Node that the model's node tree is added under once loaded. Shared between all
+	 *         requests for the same source; use instantiate() for copies
 	 */
 	addModel(source, format?): any {
 		return this.modelsManager.add(source, format);
 	}
 
-	/** Adds a new GLSL shader  to shaders loading queue.
-		The shader is loaded from two files: fragment shader from <source>.frag and vertex shader from <source>.vert
-		@param source Path to shader (url) */
+	/**
+	 * Queues a GLSL shader loaded from `<source>.vert` and `<source>.frag`. Built-in shaders
+	 * (e.g. "shaders/pbr") are taken from the bundle instead of fetched.
+	 * @param source Path to the shader files without extension
+	 * @param definitions #define lines to compile with, e.g. ["DEPTH", "MAX_LIGHTS 4"]
+	 * @return Shader, empty until loaded
+	 */
 	addShaderSource(source, definitions?): any {
 		return this.shadersManager.addSource(source, definitions);
 	}
 
-	/** Adds a new GLSL shader source to shaders loading queue.
-		@param vertexSource Path to vertex shader (url)
-		@param fragmentSource Path to fragment shader (url)	*/
+	/**
+	 * Queues a GLSL shader from separate vertex and fragment files.
+	 * @param vertexSource Path to the vertex shader, with extension
+	 * @param fragmentSource Path to the fragment shader, with extension
+	 * @param definitions #define lines to compile with
+	 * @return Shader, empty until loaded
+	 */
 	addShader(vertexSource, fragmentSource, definitions?): Shader {
 		return this.shadersManager.add(vertexSource, fragmentSource, definitions);
 	}
 
-	/** Adds text source to texts loading queue.
-		@param source Path to text */
+	/**
+	 * Queues a text file.
+	 * @param source Path or URL
+	 * @return Object whose `data` holds the text once loaded (false until then)
+	 */
 	addText(source): any {
 		return this.textManager.add(source);
 	}
 
-	/** Returns true if the asstesmanager has anything in its loading queue. */
+	/** @return True if any manager has queued or loading items */
 	hasItemsInQueue(): any {
 		for (let m in this.managers) {
 			if (this.managers[m].getWaitingItems() > 0) { return true; }
@@ -126,14 +147,16 @@ class AssetsManager {
 		return false;
 	}
 
-	/** Starts loading all queued sources
-
-		IMPORTANT NOTE!
-		When the callback is called, there is no guarantee that onStart method has been
-		called for any of the resources loaded. In fact, the opposite is likely true.
-
-		@param callback Callback that is called when all added sources have been loaded
-		@param progressCallback Callback that is called when either all shaders, all textures or all models have been loaded */
+	/**
+	 * Starts loading everything queued so far. If nothing is queued, the callback runs
+	 * synchronously. Can be called again while loading; all pending callbacks run once
+	 * everything, including assets queued later, has finished.
+	 *
+	 * Failed assets are logged and do not prevent the callback. The callback only means the data
+	 * is loaded: components using it have not necessarily started yet.
+	 * @param callback Called once all queued assets have loaded or failed
+	 * @param progressCallback Called with overall progress from 0 to 1 as assets finish
+	 */
 	load(callback?, progressCallback?): any {
 		let me = this;
 

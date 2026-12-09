@@ -8,26 +8,27 @@ import AntiAliasPostProcess from "rendering/camera/AntiAliasPostProcess";
 import type RenderingContext from "../../rendering/RenderingContext";
 import type Scene from "../Scene";
 
-/** Camera component */
+/**
+ * Base class for components that render the scene through a Camera. The camera's view matrix
+ * follows the node's transform, so move the camera by moving its node, or with the helpers here
+ * (lookAt, setPosition, fitToView, ...), which update both.
+ *
+ * The main camera is `scene.cameraComponent`; camera components added to other nodes render as
+ * additional cameras (see Scene.cameras), typically into a texture.
+ *
+ * Starts disabled and enables itself once its uniform block has been created.
+ */
 abstract class CameraComponent extends Component {
-	/**
-	 *
-	 */
+	/** @param camera The Camera to render with */
 	constructor(public camera: Camera) {
 		super();
 		this.disable();
 	}
 
-	/**
-	 *
-	 */
 	excluded(): any {
 		return super.excluded().concat(["camera"]);
 	}
 
-	/**
-	 *
-	 */
 	type(): any {
 		return "CameraComponent";
 	}
@@ -55,9 +56,7 @@ abstract class CameraComponent extends Component {
 		}
 	}
 
-	/**
-	 *
-	 */
+	/** Starts the camera's render pipeline */
 	onStart(context, engine): any {
 		this.initRenderStage(context, engine);
 
@@ -66,18 +65,19 @@ abstract class CameraComponent extends Component {
 		}
 	}
 
-	/** Set actual camera matrix
-		@param absolute Absolute matrix used next frame. Instance of {mat4}. */
+	/** Copies the node's transform into the camera's view matrix */
 	onUpdateTransform(absolute): any {
 		if (!this.node.transform) { return; }
 
 		mat4.invert(this.camera.blockValues.view, this.node.transform.absolute);
 	}
 
-	/** Sets camera transform to look at given target position
-		@param target Instance of {vec3}
-		@param up Up vector for camera [optional]. Instance of {vec3}. */
-	lookAt(target, up): any {
+	/**
+	 * Turns the camera, from its current position, to face a world-space point.
+	 * @param target Point to look at (vec3)
+	 * @param up Up vector (vec3), +Y if omitted
+	 */
+	lookAt(target, up?): any {
 		if (!up) { up = [0.0, 1.0, 0.0]; }
 
 		// Set camera viewmatrix to look at given target
@@ -85,36 +85,44 @@ abstract class CameraComponent extends Component {
 		this.useCameraViewMatrix();
 	}
 
-	/** Sets the camera's near and far clipping planes. */
+	/** Sets the camera's near and far clipping planes. No-op unless the subclass supports it */
 	// eslint-disable-next-line @typescript-eslint/class-methods-use-this, @typescript-eslint/no-empty-function
 	setClipPlanes(near: number, far: number): void { }
 
-	/** Sets camera transform to position camera at the given point
-		@param position Instance of {vec3} */
+	/**
+	 * Moves the camera to a world-space position, keeping its orientation.
+	 * @param position New position (vec3)
+	 */
 	setPosition(position): any {
 		this.camera.setPosition(position);
 		this.useCameraViewMatrix();
 	}
 
-	/** Pans the camera on the current view plane so that
-		the given point is at the center of the camera's view.
-		@param point Instance of {vec3} */
+	/**
+	 * Pans the camera, keeping orientation and distance to the view plane, so the given point is
+	 * at the center of the view.
+	 * @param point World-space point (vec3)
+	 */
 	center(point): any {
 		this.camera.center(point);
 		this.useCameraViewMatrix();
 	}
 
-	/** Fits a BoundingBox or a BoundingSphere to view.
-		@param boundingVolume Instance of {BoundingBox} or {BoundingSphere}
+	/**
+	 * Centers a bounding volume in view and moves the camera back along its view direction until
+	 * the volume fits. Keeps the current orientation. Assumes a perspective projection.
+	 * @param boundingVolume World-space BoundingBox or BoundingSphere
 	 */
 	fitToView(boundingVolume): any {
 		this.camera.fitToView(boundingVolume);
 		this.useCameraViewMatrix();
 	}
 
-	/** Fits node bounding-box (merged bounding box of all
-		MeshComponent boundig-boxes) to view
-		@param node Instance of {Node} */
+	/**
+	 * Fits a node and its subtree to view; see fitToView(). Uses the meshes' bounding boxes and the
+	 * nodes' current absolute transforms.
+	 * @param node Node to fit
+	 */
 	fitNodeToView(node): any {
 		let bounds = new BoundingBox();
 
@@ -129,9 +137,11 @@ abstract class CameraComponent extends Component {
 		this.fitToView(bounds);
 	}
 
-	/** Transforms the screen position into a viewport position.
-		@param point Instance of {vec2} in screen coordinates
-		@return Instance of {vec2} in normalized viewport coordinates */
+	/**
+	 * Converts canvas pixel coordinates into 0..1 coordinates within this camera's viewport.
+	 * @param point Canvas coordinates in pixels (vec2), as passed to Controller events
+	 * @return Viewport coordinates (vec2), (0, 0) at the viewport's top-left corner
+	 */
 	screenPointToViewportPoint(point): any {
 		let p = vec2.create();
 		let pos = this.camera.target.getViewportPosition();
@@ -144,12 +154,11 @@ abstract class CameraComponent extends Component {
 		return p;
 	}
 
-	/** Transforms the screen position into a 3D position.
-		The z parameter of the given point:
-			0.0 - point on the near plane
-			1.0 - point on the far plane
-		@param point Instance of {vec3} (x,y in screen coordinates, z is the depth between near and far plane)
-		@return Instance of {vec3} in camera view space */
+	/**
+	 * Converts a canvas point and depth into a world-space position.
+	 * @param point (x, y) in canvas pixels, origin top-left, and z: 0 for the near plane, 1 for the far plane
+	 * @return World-space position (vec3), or false if the viewport is empty or the matrix is singular
+	 */
 	unprojectScreenPoint(point): any {
 		let size = this.node.scene.camera.target.getViewportSize();
 		let offset = vec2.create();
@@ -176,9 +185,15 @@ abstract class CameraComponent extends Component {
 		return false;
 	}
 
-	/** Creates a {Ray} from the near plane to the far plane from a point on the screen.
-		@param point Instance of {vec2}
-		*/
+	/**
+	 * Creates a world-space Ray through a canvas point, from the near plane to the far plane. Use it
+	 * for picking, e.g. from Controller.onClick:
+	 *
+	 *     const ray = scene.cameraComponent.screenPointToRay(position);
+	 *
+	 * @param point Canvas coordinates in pixels (vec2)
+	 * @return Ray, or false if it could not be computed
+	 */
 	screenPointToRay(point): any {
 		let near = this.unprojectScreenPoint([point[0], point[1], 0.0]);
 		let far = this.unprojectScreenPoint([point[0], point[1], 1.0]);
@@ -188,9 +203,14 @@ abstract class CameraComponent extends Component {
 	}
 
 	/**
-	 *
+	 * Projects a world-space point to canvas pixel coordinates, e.g. to position HTML labels over
+	 * the scene. Points behind the camera produce mirrored coordinates; check the direction
+	 * yourself if that matters.
+	 * @param point World-space point (vec3)
+	 * @param out vec2 to write into [optional]
+	 * @return Canvas coordinates in pixels (vec2), origin top-left, rounded to integers
 	 */
-	worldToScreenPoint(point, out): any {
+	worldToScreenPoint(point, out?): any {
 		if (!out) { out = vec2.create(); }
 
 		let size = this.camera.target.getViewportSize();
@@ -207,7 +227,10 @@ abstract class CameraComponent extends Component {
 		return out;
 	}
 
-	/** Uses camera view matrix for absolute transform matrix and calculates relative transform, if parent node is available */
+	/**
+	 * Writes the camera's view matrix back to the node's transform. Call after changing the camera's
+	 * view matrix directly, otherwise the next frame overwrites it from the transform.
+	 */
 	useCameraViewMatrix(): any {
 		if (!this.node.transform) { return; }
 
@@ -218,9 +241,7 @@ abstract class CameraComponent extends Component {
 		this.node.calculateRelativeFromAbsolute();
 	}
 
-	/**
-	 *
-	 */
+	/** Sizes the render target to the canvas (main camera only) and starts the render pipeline */
 	initRenderStage(context, engine): any {
 		if (engine.scene.camera === this.camera) {
 			let canvas = context.canvas;
@@ -231,18 +252,14 @@ abstract class CameraComponent extends Component {
 		this.camera.renderStage.start(context, engine, this.camera);
 	}
 
-	/**
-	 *
-	 */
+	/** Creates the camera's uniform block and enables the component. Called internally */
 	init(context: RenderingContext, program: WebGLProgram) {
 		this.camera.block.create(context, program);
 
 		this.enable();
 	}
 
-	/**
-	 *
-	 */
+	/** Renders the scene with this camera, if enabled. Called by Scene.render() */
 	render(context: RenderingContext, scene: Scene, preRenderCallback: RenderCallback, postRenderCallback: RenderCallback) {
 		if (!this.enabled) {
 			return;
@@ -252,9 +269,7 @@ abstract class CameraComponent extends Component {
 		this.camera.render(context, scene, preRenderCallback, postRenderCallback);
 	}
 
-	/**
-	 *
-	 */
+	/** Recreates the render pipeline's GL resources after a context loss */
 	onContextRestored(context) {
 		this.camera.renderStage.restoreContext(context);
 		this.initRenderStage(context, context.engine);

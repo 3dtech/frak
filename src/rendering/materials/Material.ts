@@ -7,12 +7,14 @@ import type Shader from "../shaders/Shader";
 import type Uniform from "../shaders/Uniform";
 import { stringHash } from "../../Helpers";
 
+/** Which render path draws a material */
 enum RendererType {
 	PBR = "PBR",
 	Unlit = "Unlit",
 	Custom = "Custom",
 }
 
+/** How a material's alpha is treated: ignored, blended, or used as a cutout mask (glTF alphaMode) */
 enum TransparencyType {
 	Opaque = "Opaque",
 	Transparent = "Transparent",
@@ -30,6 +32,7 @@ interface Properties {
 	transparency: TransparencyType;
 }
 
+/** Render path and transparency of a Material, with a hash used to sort renderers into batches */
 class MaterialProperties implements Properties {
 	hash = 0;
 
@@ -66,11 +69,27 @@ interface Uniforms {
 	[key: string]: Uniform;
 }
 
-/** Material definition */
+/**
+ * A shader together with its uniform values and textures, plus the properties that decide how it
+ * is rendered (render path, transparency).
+ *
+ *     const material = new Material(
+ *         engine.assetsManager.addShaderSource("shaders/pbr"),
+ *         { diffuse: new UniformColor(new Color(1, 0, 0, 1)) },
+ *         [new Sampler("diffuse0", texture)],
+ *     );
+ *     material.setTransparency(TransparencyType.Transparent);
+ *
+ * Change type and transparency through setType()/setTransparency() rather than `properties`,
+ * so the hash and shader definitions stay in sync.
+ */
 class Material extends Serializable {
 	boundSamplers: any;
+	/** Stencil bit used to hide this material's renderers in immersive mode */
 	stencilLayer = 1;
+	/** Set to false to draw on top of other geometry. Only honoured for RendererType.Custom (e.g. lines) */
 	depthTested = true;
+	/** Render path and transparency. Read-only; use setOptions() to change */
 	properties = new MaterialProperties();
 	definitions = new DefinitionsHelper([
 		"ALPHAMODE_OPAQUE 0",
@@ -80,11 +99,14 @@ class Material extends Serializable {
 	]);
 	hash = this.properties.hash;
 
-	/** Constructor
-		@param shader Shader that will be used
-		@param uniforms Shader uniforms as object described in Shader.use
-		@param samplers Shader samplers as array described in Shader.bindSamplers/unbindSamplers
-		@param name string name of the material */
+	/**
+	 * @param shader Shader to draw with
+	 * @param uniforms Uniform values by GLSL uniform name
+	 * @param samplers Textures. Samplers named "diffuse0" and "normal0" enable the matching
+	 *                 texture code paths in the built-in shaders; this is only checked here, so
+	 *                 pass them to the constructor rather than adding them later
+	 * @param name Material name, random if omitted
+	 */
 	constructor(public shader?: Shader, public uniforms?: Uniforms, public samplers: Sampler[] = [], public name?: string) {
 		super();
 		this.name = name;
@@ -145,7 +167,7 @@ class Material extends Serializable {
 		this.shader.bindSamplers(this.boundSamplers.samplers);
 	}
 
-	/** Unbinds material */
+	/** @deprecated Counterpart of bind() */
 	unbind(): any {
 		if (!this.shader) { return; }
 
@@ -153,6 +175,7 @@ class Material extends Serializable {
 		this.boundSamplers.clear();
 	}
 
+	/** Changes render path and/or transparency, keeping the hash and shader definitions in sync */
 	setOptions(options: Partial<Properties>) {
 		this.hash ^= this.properties.hash;
 
@@ -170,14 +193,20 @@ class Material extends Serializable {
 		this.hash ^= this.properties.hash;
 	}
 
+	/** Sets which render path (PBR, unlit, custom) draws this material */
 	setType(type: RendererType) {
 		this.setOptions({ type });
 	}
 
+	/** Sets whether alpha is ignored, blended or used as a cutout mask */
 	setTransparency(transparency: TransparencyType) {
 		this.setOptions({ transparency });
 	}
 
+	/**
+	 * Creates a copy sharing the shader and textures but with cloned uniforms and samplers, so
+	 * per-instance values (e.g. color) can be changed independently. Used by Node.instantiate().
+	 */
 	instantiate() {
 		let uniforms = {};
 		for (var i in this.uniforms) {

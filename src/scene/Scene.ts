@@ -17,15 +17,30 @@ import XRCamera from './components/XRCamera';
 import Material from '../rendering/materials/Material';
 import LegacyImmersiveCamera from './components/LegacyImmersiveCamera';
 
-/** Scene keeps track of components and nodes, cameras etc */
+/**
+ * Holds the node tree and the bookkeeping the renderer needs: cameras, lights, and lists of
+ * components that have update/render hooks. Each Engine creates one; reach it through
+ * `engine.scene` and add content under `scene.root`.
+ *
+ * A new scene already contains a "Camera" node with a PerspectiveCamera (`defaultCamera`) and a
+ * "Light" node with a DirectionalLight (`light`).
+ */
 class Scene extends Serializable {
+	/** Root of the node tree */
 	root = new Node();
 	dynamicSpace = new DynamicSpace();
 	organizer = new RendererOrganizer();
 	rendererDamage = -1;
+	/**
+	 * Camera used for the main render. Its view matrix is overwritten from the camera node's
+	 * transform every frame, so move the camera through its component or node instead
+	 */
 	camera: Camera;
+	/** Additional cameras (e.g. render-to-texture), rendered before the main camera in `order` */
 	cameras: CameraComponent[] = [];
+	/** Component of the main camera. Swapped out while in immersive mode */
 	cameraComponent: CameraComponent;
+	/** The PerspectiveCamera created with the scene, on the "Camera" node */
 	defaultCamera: PerspectiveCamera;
 	legacyImmersiveCamera: LegacyImmersiveCamera | null = null;
 	xrCamera: XRCamera | null = null;
@@ -45,8 +60,11 @@ class Scene extends Serializable {
 	updatedComponents: any;
 	processPreRenderList: RenderCallback;
 	processPostRenderList: RenderCallback;
+	/** Node holding the default camera */
 	cameraNode: Node;
+	/** Node holding the default directional light */
 	lightNode: any;
+	/** The default DirectionalLight. Disable or remove its node if you want your own lighting only */
 	light: any;
 	xrFrame?: XRFrame;
 
@@ -58,7 +76,7 @@ class Scene extends Serializable {
 		this.components = []; ///< List of all components
 		this.preRenderedComponents = []; ///< List of components that have defined onPreRender method
 		this.postRenderedComponents = []; ///< List of components that have defined onPostRender method
-		this.updatedComponents = []; ///< List of components that have defined onPostRender method
+		this.updatedComponents = []; ///< List of components that have defined onUpdate method
 
 		var scope = this;
 		// Pre-render components
@@ -109,7 +127,14 @@ class Scene extends Serializable {
 		return ["root"];
 	}
 
-	/** Called to start the scene */
+	/**
+	 * Starts the scene: calls onLoad on every enabled component, then onStart on each of them,
+	 * spread over several frames (about 50 ms of work per slice) to keep the page responsive.
+	 * Calls engine.sceneStarted() when done. Called by Engine.run(); not usually called directly.
+	 *
+	 * Components that are disabled at this point are skipped and will not be started later when
+	 * enabled.
+	 */
 	start(context): any {
 		if (this.started || this.starting)
 			return;
@@ -163,7 +188,10 @@ class Scene extends Serializable {
 		internalStart();
 	}
 
-	/** Calls Component.onEnd(context,engine) for all components. */
+	/**
+	 * Calls Component.onEnd(context, engine) for all started components. Called by Engine.stop().
+	 * Components that are disabled at this point are skipped.
+	 */
 	end(context, engine): any {
 		if (!this.started)
 			return;
@@ -182,6 +210,7 @@ class Scene extends Serializable {
 		this.started = false;
 	}
 
+	/** Creates the camera uniform blocks for all cameras. Called internally by Engine.initCameras() */
 	initCameras(context: RenderingContext, program: WebGLProgram) {
 		for (const camera of this.cameras) {
 			camera.init(context, program);
@@ -192,7 +221,12 @@ class Scene extends Serializable {
 		this.xrCamera?.init(context, program);
 	}
 
-	/** Called to render the scene. */
+	/**
+	 * Renders all additional cameras, then the given main camera. Called by the engine's frame
+	 * loop; does nothing until the scene has started.
+	 * @param camera Main camera component to render with
+	 * @param frame Current XR frame, when in a WebXR session
+	 */
 	render(context: RenderingContext, camera: CameraComponent, frame?: XRFrame) {
 		if (!this.started) {
 			return;
@@ -215,7 +249,11 @@ class Scene extends Serializable {
 		camera.render(context, this, this.processPreRenderList, this.processPostRenderList);
 	}
 
-	/** Called when updating */
+	/**
+	 * Calls onUpdate on every enabled, started component that overrides it (repeating for
+	 * components with updatePasses > 1), then recalculates all absolute transforms.
+	 * Called by Engine.update().
+	 */
 	update(engine): any {
 		if (!this.started)
 			return; // Not started yet
@@ -239,7 +277,7 @@ class Scene extends Serializable {
 		this.root.updateChildTransforms();
 	}
 
-	/** @return All materials used in the scene */
+	/** @return Materials of every MeshComponent in the scene. Shared materials appear once per mesh */
 	getMaterials(): any {
 		var result: Material[] = [];
 
@@ -255,7 +293,16 @@ class Scene extends Serializable {
 		return result;
 	}
 
-	broadcast(componentType, method, data) {
+	/**
+	 * Calls a method on every component of the given type in the scene, if it has that method.
+	 *
+	 *     scene.broadcast(MeshRendererComponent, "setTransparency", true);
+	 *
+	 * @param componentType Component class to match (subclasses match too)
+	 * @param method Name of the method to call
+	 * @param data Single argument passed to the method (null if omitted)
+	 */
+	broadcast(componentType, method, data?) {
 		data = data || null;
 
 		// Optimization for Light type components

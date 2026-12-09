@@ -5,9 +5,16 @@ import BoundingBox from 'scene/geometry/BoundingBox';
 import BoundingSphere from 'scene/geometry/BoundingSphere';
 import Engine from 'engine/Engine';
 
-/** MeshRendererComponent is used to add meshes to scene rendering spaces */
+/**
+ * Draws the meshes of all MeshComponents on the same node. On start it creates one
+ * SubmeshRenderer per submesh and adds them to the scene; disabling the component hides them.
+ *
+ * Add it after (or together with) the MeshComponent; if meshes change after start, call
+ * updateRenderers().
+ */
 class MeshRendererComponent extends RendererComponent {
 	private absoluteTransform = mat4.create();
+	/** One SubmeshRenderer per rendered submesh. Created on start */
 	meshRenderers: any;
 
 	constructor() {
@@ -23,6 +30,7 @@ class MeshRendererComponent extends RendererComponent {
 		return super.excluded().concat(["meshRenderers"]);
 	}
 
+	/** Creates the renderer for one submesh. Override to use a custom Renderer class */
 	createRenderer(context, matrix, submesh, material): any {
 		return new SubmeshRenderer(context, matrix, submesh, material);
 	}
@@ -31,6 +39,7 @@ class MeshRendererComponent extends RendererComponent {
 		this.updateRenderers(context, engine);
 	}
 
+	/** Creates renderers for every submesh of the node's MeshComponents. Submeshes without a material or geometry are skipped */
 	addRenderers(context, engine): any {
 		var scope = this;
 		this.node.onEachComponent(function(component) {
@@ -56,6 +65,7 @@ class MeshRendererComponent extends RendererComponent {
 		});
 	}
 
+	/** Removes this component's renderers from the scene */
 	removeRenderers(): any {
 		for (var i=0; i<this.meshRenderers.length; i++) {
 			this.getScene().dynamicSpace.removeRenderer(this.meshRenderers[i]);
@@ -64,6 +74,7 @@ class MeshRendererComponent extends RendererComponent {
 		this.meshRenderers = [];
 	}
 
+	/** Rebuilds the renderers, e.g. after the node's MeshComponents or materials changed */
 	updateRenderers(context, engine): any {
 		this.removeRenderers();
 		this.addRenderers(context, engine);
@@ -73,6 +84,10 @@ class MeshRendererComponent extends RendererComponent {
 		this.removeRenderers();
 	}
 
+	/**
+	 * Pushes the new transform, and the node's layer and this component's shadow/lighting
+	 * settings, to the renderers. Skipped when the transform has not changed.
+	 */
 	onUpdateTransform(absolute): any {
 		if (mat4.equals(this.absoluteTransform, absolute)) {
 			return;
@@ -114,10 +129,12 @@ class MeshRendererComponent extends RendererComponent {
 		super.onDisable();
 	}
 
-	/** Returns the bounding box of all the Renderers in attached to this component
-		The bounding box is in world space.
-		@return The {BoundingBox} of all Renderers */
-	getBoundingBox(excludeInvisible): any {
+	/**
+	 * Returns the world-space bounding box of this component's renderers. Empty before start.
+	 * @param excludeInvisible Skip hidden renderers
+	 * @return BoundingBox
+	 */
+	getBoundingBox(excludeInvisible?): any {
 		var bounds = new BoundingBox();
 		for (var i = 0; i < this.meshRenderers.length; ++i) {
 			if (excludeInvisible && !this.meshRenderers[i].visible)
@@ -127,10 +144,12 @@ class MeshRendererComponent extends RendererComponent {
 		return bounds;
 	}
 
-	/** Returns the bounding sphere of all the Renderers in attached to this component
-		The bounding sphere is in world space.
-		@return The {BoundingSphere} of all Renderers */
-	getBoundingSphere(excludeInvisible): any {
+	/**
+	 * Returns the world-space bounding sphere of this component's renderers. Empty before start.
+	 * @param excludeInvisible Skip hidden renderers
+	 * @return BoundingSphere
+	 */
+	getBoundingSphere(excludeInvisible?): any {
 		var bounds = new BoundingSphere();
 		for (var i = 0; i < this.meshRenderers.length; ++i) {
 			if (excludeInvisible && !this.meshRenderers[i].visible)
@@ -140,7 +159,10 @@ class MeshRendererComponent extends RendererComponent {
 		return bounds;
 	}
 
-	/** Sets all Renderer.transparent to value for all Renderers attached to this component. */
+	/**
+	 * Sets `transparent` on all of this component's renderers.
+	 * @deprecated Renderers no longer read this flag; use Material.setTransparency() instead
+	 */
 	setTransparency(value): any {
 		value = !!value;
 		for (var i = 0; i < this.meshRenderers.length; ++i) {
@@ -148,7 +170,7 @@ class MeshRendererComponent extends RendererComponent {
 		}
 	}
 
-	/** Returns the SubmeshRenderer attached to the given submesh, if it exists. */
+	/** @return The SubmeshRenderer drawing the given submesh, or false */
 	getSubmeshRenderer(submesh): any {
 		for (var i = 0; i < this.meshRenderers.length; ++i) {
 			if (this.meshRenderers[i].submesh === submesh)

@@ -5,21 +5,37 @@ import MeshRendererComponent from './components/MeshRendererComponent';
 import BoundingBox from './geometry/BoundingBox';
 import BoundingSphere from './geometry/BoundingSphere';
 
-/** Scene-node class that keeps only subnodes and components. Transform component is omitted */
-
+/**
+ * A node in the scene tree. A node has a name, child nodes (`subnodes`) and components; behaviour
+ * comes entirely from its components. Every node is created with a Transform component.
+ *
+ *     const node = new Node("Marker");
+ *     node.transform.setPosition([0, 2, 0]);
+ *     node.addComponent(new MeshComponent(mesh));
+ *     node.addComponent(new MeshRendererComponent());
+ *     engine.scene.root.addNode(node);
+ */
 class Node extends Serializable {
+	/** Name used by find() and findChildWithName(). Need not be unique */
 	name: any;
+	/** Child nodes. Use addNode/removeNode rather than modifying this directly */
 	subnodes: any;
+	/** Components attached to this node, including its Transform */
 	components: Component[];
+	/** Scene this node belongs to, or false if it is not attached to one */
 	scene: any;
+	/** Parent node, or false for a root or detached node */
 	parent: any;
+	/** Layer bitmask; the node is only rendered by cameras whose layerMask shares a bit with it */
 	layer: any;
+	/** Free-form tags for application use; not used by the engine */
 	tags: any;
+	/** The node's Transform component */
 	transform: Transform;
 	isInstanced: boolean;
 	localCollisionID: any;
 
-	/** Constructs new node */
+	/** @param name Node name, "Node" if omitted */
 	constructor(name?) {
 		super();
 		this.name = name ? name : "Node";
@@ -33,6 +49,7 @@ class Node extends Serializable {
 		this.localCollisionID = -1; // This is used to map nodes in the model sub-graph
 	}
 
+	/** Fields skipped by the Serializer */
 	excluded(): any {
 		return ["parent", "scene", "transform"];
 	}
@@ -42,7 +59,16 @@ class Node extends Serializable {
 	}
 
 	// --------- Methods ---------
-	/** Add new node */
+	/**
+	 * Adds a child node. If this node is in a scene, the child's subtree joins it, and if the engine
+	 * has started its components are loaded and started immediately (otherwise when the scene
+	 * starts).
+	 *
+	 * The node is not detached from a previous parent; remove it from there first. To add the same
+	 * loaded model more than once, add `model.instantiate()` copies.
+	 * @param node Node to add
+	 * @return The added node
+	 */
 	addNode(node): any {
 		if (!(node instanceof Node))
 			throw "addNode: The given node is not a subclass of EmptyNode";
@@ -72,7 +98,12 @@ class Node extends Serializable {
 		return node;
 	}
 
-	/** Removes given node */
+	/**
+	 * Removes a child node, ending its components (onEnd) and detaching its subtree from the scene.
+	 * The removed node can be added again elsewhere.
+	 * @param node Child node to remove
+	 * @return The removed node
+	 */
 	removeNode(node): any {
 		var scope = this;
 		if (this.scene.engine) {
@@ -110,7 +141,14 @@ class Node extends Serializable {
 		}
 	}
 
-	/** Adds component to this node */
+	/**
+	 * Adds a component. If the node is in a started scene the component is started immediately.
+	 *
+	 * Unlike addNode(), this does not call the component's onLoad, so components that load assets
+	 * in onLoad should be added before their node joins a running scene.
+	 * @param component Component to add; its type() must return a non-empty string
+	 * @return The added component, for chaining
+	 */
 	addComponent<T extends Component>(component: T): T {
 		if (!component.type())
 			throw "Unable to add a component that doesn't define it's type by returning it from type() method";
@@ -130,7 +168,10 @@ class Node extends Serializable {
 		return component;
 	}
 
-	/** Removes component from this node */
+	/**
+	 * Removes a component, ending it (onEnd) if it had started.
+	 * @return The removed component
+	 */
 	removeComponent(component: Component): Component {
 		for (var c = 0; c < this.components.length; c++) {
 			if (this.components[c] === component) {
@@ -151,7 +192,11 @@ class Node extends Serializable {
 		return component;
 	}
 
-	/** Removes all components of the given type */
+	/**
+	 * Removes all components that are instances of the given class (subclasses included).
+	 * @param componentType Component class
+	 * @return Array of removed components
+	 */
 	removeComponentsByType(componentType): any {
 		var removed = [];
 		for (var i = 0; i < this.components.length; i++) {
@@ -176,7 +221,13 @@ class Node extends Serializable {
 		return removed;
 	}
 
-	/** Returns the first component of the given type */
+	/**
+	 * Returns the first component that is an instance of the given class (subclasses included).
+	 *
+	 *     const renderer = node.getComponent(MeshRendererComponent);
+	 *
+	 * @return The component, or null if there is none
+	 */
 	getComponent<A extends Component>(componentType: new (...args: any[]) => A): A {
 		for (var c = 0; c < this.components.length; c++) {
 			if (this.components[c] instanceof componentType)
@@ -185,7 +236,11 @@ class Node extends Serializable {
 		return null;
 	}
 
-	/** Returns all components of the given type */
+	/**
+	 * Returns all components that are instances of the given class (subclasses included).
+	 * Only searches this node; see getChildComponentsOfType() for the whole subtree.
+	 * @return Array of components, or false (not an empty array) if there are none
+	 */
 	getComponents(componentType): any {
 		var a = [];
 		for (var c = 0; c < this.components.length; c++) {
@@ -197,18 +252,22 @@ class Node extends Serializable {
 		return a;
 	}
 
-	/** Calculates relative transform of the node from it's own absolute transform
-		and the absolute transform of its parent */
+	/**
+	 * Recomputes transform.relative from transform.absolute and the parent's absolute transform.
+	 * Use after writing transform.absolute directly.
+	 */
 	calculateRelativeFromAbsolute(): any {
 		if (!this.parent.transform) return;
 		this.transform.calculateRelativeFromAbsolute(this.parent.transform.absolute);
 	}
 
-	/** Creates a clone from the semi-deep clone from the node.
-		All child nodes and all components are also instantiated and can decide which parts of
-		them are copied and which parts will reference original data. In general
-		geometrical data is referenced and materials are instantiated such that
-		shader and textures are referenced, but uniforms are cloned. */
+	/**
+	 * Creates a semi-deep copy of this node and its subtree, e.g. to place a loaded model several
+	 * times. Each component decides via its instantiate() what is copied and what is shared: in
+	 * general geometry is shared, and materials are copied with shaders and textures shared but
+	 * uniforms cloned. The copy is detached; add it with addNode().
+	 * @return The new Node
+	 */
 	instantiate(): any {
 		var instance = new Node(this.name);
 		instance.isInstanced = true;
@@ -226,16 +285,22 @@ class Node extends Serializable {
 		return instance;
 	}
 
-	/** Enables this node and all its subnodes
-		@param onlyThisNode If true, then this function is not recursive [optional] */
-	enable(onlyThisNode): any {
+	/**
+	 * Enables all components of this node and, by default, its subnodes. There is no node-level
+	 * enabled flag; this just calls Component.enable().
+	 * @param onlyThisNode If true, subnodes are left alone
+	 */
+	enable(onlyThisNode?): any {
 		if (onlyThisNode) this.onEachComponent(function (c) { c.enable(); });
 		else this.onEachChildComponent(function (c) { c.enable(); });
 	}
 
-	/** Disable this node and all its subnodes
-		@param onlyThisNode If true, then this function is not recursive [optional] */
-	disable(onlyThisNode): any {
+	/**
+	 * Disables all components of this node and, by default, its subnodes. Disabled renderers are
+	 * hidden and disabled components get no onUpdate calls.
+	 * @param onlyThisNode If true, subnodes are left alone
+	 */
+	disable(onlyThisNode?): any {
 		if (onlyThisNode) this.onEachComponent(function (c) { c.disable(); });
 		else this.onEachChildComponent(function (c) { c.disable(); });
 	}
@@ -274,7 +339,11 @@ class Node extends Serializable {
 	}
 
 	// --------- Iterators ---------
-	/** Calls callback method on this node and all child nodes */
+	/**
+	 * Calls the callback on this node and every descendant, depth first. Return true from the
+	 * callback to stop the traversal.
+	 * @return True if the traversal was stopped by the callback
+	 */
 	onEachChild(callback): any {
 		if (callback(this) === true)
 			return true;
@@ -284,7 +353,7 @@ class Node extends Serializable {
 		}
 	}
 
-	/** Calls callback method on all child nodes, but not on this node */
+	/** Like onEachChild(), but skips this node itself */
 	onEachChildExclusive(callback): any {
 		for (var i = 0; i < this.subnodes.length; i++) {
 			if (this.subnodes[i].onEachChild(callback) === true)
@@ -292,7 +361,7 @@ class Node extends Serializable {
 		}
 	}
 
-	/** Calls callback method on all child nodes, but not their children */
+	/** Calls the callback on direct children only. Return true from the callback to stop */
 	onEachDirectChild(callback): any {
 		for (var i = 0; i < this.subnodes.length; i++) {
 			if (callback(this.subnodes[i]) === true)
@@ -300,7 +369,7 @@ class Node extends Serializable {
 		}
 	}
 
-	/** Calls callback method on all components of this node */
+	/** Calls the callback on each component of this node. Return true from the callback to stop */
 	onEachComponent(callback): any {
 		for (var c = 0; c < this.components.length; c++) {
 			if (callback(this.components[c]) === true)
@@ -308,7 +377,10 @@ class Node extends Serializable {
 		}
 	}
 
-	/** Calls callback method on all components of this node and its child nodes */
+	/**
+	 * Calls the callback on each component of this node and all descendants. Returning true from
+	 * the callback stops the traversal.
+	 */
 	onEachChildComponent(callback): any {
 		this.onEachChild(function (child) {
 			if (child.onEachComponent(callback) === true)
@@ -316,7 +388,7 @@ class Node extends Serializable {
 		});
 	}
 
-	/** Calls callback method on all components of child nodes, but not on this node */
+	/** Like onEachChildComponent(), but skips this node's own components */
 	onEachChildComponentExclusive(callback): any {
 		this.onEachChildExclusive(function (child) {
 			if (child.onEachComponent(callback) === true)
@@ -324,9 +396,11 @@ class Node extends Serializable {
 		});
 	}
 
-	/** Gets all components in this node or child nodes
-		@param type Type of component to be searched for
-		@return An array of components */
+	/**
+	 * Gets all components of a class in this node and its descendants.
+	 * @param type Component class to search for (subclasses match too)
+	 * @return Array of components, empty if none
+	 */
 	getChildComponentsOfType(type): any {
 		var result = [];
 		this.onEachChildComponent(function (c) {
@@ -335,11 +409,17 @@ class Node extends Serializable {
 		return result;
 	}
 
-	/** Finds Nodes by slash-delimited ('/') path.
-		If the path starts with a '/' the search begins at the root node of the scene.
-		Otherwise the subtree of the current node is searched.
-		@param path A path to a Node
-		@return {Node} at the given path or false if the target was not found */
+	/**
+	 * Finds a node by a slash-delimited path of names. A leading '/' starts from the scene root
+	 * (whose own name is not part of the path); otherwise the path is relative to this node.
+	 * Each segment matches the first child with that name.
+	 *
+	 *     scene.root.find("Building/Floor 1/Room 101");
+	 *     scene.root.find("/Camera");
+	 *
+	 * @param path Path to the node
+	 * @return The node, or false if not found
+	 */
 	find(path): any {
 		var parts = path.split("/");
 		if (parts.length == 0) return false;
@@ -358,9 +438,11 @@ class Node extends Serializable {
 		return node;
 	}
 
-	/** Returns the first immediate subnode to this node that has the given name.
-		@param name The name of the subnode
-		@return Instance of {Node} or false if the target was not found */
+	/**
+	 * Returns the first direct child with the given name.
+	 * @param name Name of the child
+	 * @return The node, or false if not found
+	 */
 	findChildWithName(name): any {
 		for (var i = 0; i < this.subnodes.length; i++) {
 			if (this.subnodes[i].name === name)
@@ -383,8 +465,13 @@ class Node extends Serializable {
 		return '/' + path.reverse().join('/');
 	}
 
-	/** Calculates axis-aligned bounding-box of this node and all its subnodes */
-	getBoundingBox(excludeInvisible): any {
+	/**
+	 * Calculates the world-space axis-aligned bounding box of all MeshRendererComponents in this
+	 * node and its subnodes. Only reflects components that have started.
+	 * @param excludeInvisible Skip renderers that are currently hidden
+	 * @return BoundingBox
+	 */
+	getBoundingBox(excludeInvisible?): any {
 		var bb = new BoundingBox();
 		this.onEachChildComponent(function (c) {
 			if (c instanceof MeshRendererComponent) bb.encapsulateBox(c.getBoundingBox(excludeInvisible));
@@ -392,8 +479,13 @@ class Node extends Serializable {
 		return bb;
 	}
 
-	/** Calculates bounding-sphere of this node and all its subnodes */
-	getBoundingSphere(excludeInvisible): any {
+	/**
+	 * Calculates the world-space bounding sphere of all MeshRendererComponents in this node and
+	 * its subnodes. Only reflects components that have started.
+	 * @param excludeInvisible Skip renderers that are currently hidden
+	 * @return BoundingSphere
+	 */
+	getBoundingSphere(excludeInvisible?): any {
 		var bb = new BoundingSphere();
 		this.onEachChildComponent(function (c) {
 			if (c instanceof MeshRendererComponent) bb.encapsulateSphere(c.getBoundingSphere(excludeInvisible));
@@ -402,7 +494,11 @@ class Node extends Serializable {
 	}
 
 
-	/** Updates absolute transforms of all child-nodes */
+	/**
+	 * Recomputes transform.absolute of all descendants from their relative transforms, and calls
+	 * onUpdateTransform on this node's components. The scene does this once per frame; call it
+	 * yourself only if you need up-to-date absolute transforms within the same frame.
+	 */
 	updateChildTransforms(): any {
 		var index, c, l1, l2, subnode;
 		var absolute = this.transform.absolute;
@@ -420,8 +516,10 @@ class Node extends Serializable {
 		}
 	}
 
-	/** Sets absolute position of attached transform component
-		@param position Absolute position as vec3 */
+	/**
+	 * Moves the node so that its world position is `position`, keeping rotation and scale.
+	 * @param position World position as vec3
+	 */
 	setAbsolutePosition(position) {
 		if (!this.parent || !this.parent.transform) {	// No parent given
 			this.transform.calculateRelativeFromAbsolute();

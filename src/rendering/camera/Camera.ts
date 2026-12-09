@@ -22,21 +22,25 @@ interface CameraBlock {
 	[key: string]: BufferSource;
 }
 
-/** Camera is used to render to render target.
-	@param viewMatrix Camera view matrix {mat4}
-	@param projectionMatrix Camera projection matrix {mat4}
-	@param renderStage Render stage used by camera to render the geometry {RenderStage}
-	@param target Render target that can be either TargetScreen or TargetTexture {RenderTarget}
-	@param backgroundColor Clear color of background {Color}
-	@param order Rendering index of this camera. Cameras are rendered from lowest to highest {int}
-	@param layerMask Bitmask for setting layers rendered by this camera {int}
+/**
+ * Low-level camera: view and projection matrices, a render target and the render pipeline used
+ * to draw into it. Usually owned by a CameraComponent, which keeps the view matrix in sync with
+ * its node; use the component's methods rather than this class's where both exist.
+ *
+ * The matrices live in `blockValues` and are uploaded as the "Camera" uniform block.
  */
 class Camera extends Serializable {
+	/** Render pipeline used to draw the scene. Add post-processes or toggle debug views here */
 	renderStage: PBRPipeline;
+	/** Where the camera renders to: the screen or a TargetTexture */
 	target: RenderTarget;
+	/** Clear color (Color). Alpha 0 leaves the canvas transparent */
 	backgroundColor: any;
+	/** GL clear bitmask, or false for color + depth */
 	clearMask: any;
+	/** Additional cameras are rendered from lowest to highest order. Set before adding to the scene */
 	order: any;
+	/** Only nodes whose `layer` shares a bit with this mask are rendered */
 	layerMask = 0xFFFFFFFF;
 	frustum: any;
 	stereo: any;
@@ -62,7 +66,10 @@ class Camera extends Serializable {
 	};
 	block = new UniformBlock("Camera", this.blockValues, WebGL2RenderingContext.DYNAMIC_DRAW);
 
-	/** Constructor */
+	/**
+	 * @param viewMatrix View matrix (mat4); used directly, not copied
+	 * @param projectionMatrix Projection matrix (mat4); used directly, not copied
+	 */
 	constructor(viewMatrix, projectionMatrix) {
 		super();
 		this.blockValues.view = viewMatrix;
@@ -112,6 +119,7 @@ class Camera extends Serializable {
 		return ["renderStage", "target"];
 	}
 
+	/** Clears the current framebuffer with backgroundColor and clearMask */
 	clearBuffers(context): any {
 		context.gl.clearColor(this.backgroundColor.r, this.backgroundColor.g, this.backgroundColor.b, this.backgroundColor.a);
 		context.gl.clearDepth(1.0);
@@ -207,9 +215,12 @@ class Camera extends Serializable {
 		return out;
 	}
 
-	/** Returns camera world position.
-		@param out Instance of {vec3} (optional)
-		@return Camera world position. Instance of {vec3} */
+	/**
+	 * Returns the camera's world position. Read from `viewInverse`, which is only refreshed when the
+	 * camera renders, so it lags behind view matrix changes made since the last frame.
+	 * @param out Instance of {vec3} (optional)
+	 * @return Camera world position. Instance of {vec3}
+	 */
 	getPosition(out?): any {
 		if (!out) { out = vec3.create(); }
 
@@ -218,8 +229,11 @@ class Camera extends Serializable {
 		return out;
 	}
 
-	/** Sets camera view matrix to position camera at the given point
-		@param position Instance of {vec3} */
+	/**
+	 * Translates the view matrix so the camera is at the given world position, keeping orientation.
+	 * Prefer CameraComponent.setPosition(), which also updates the node.
+	 * @param position Instance of {vec3}
+	 */
 	setPosition(position): any {
 		let p = this.getPosition();
 
@@ -243,8 +257,11 @@ class Camera extends Serializable {
 		this.setPosition(p);
 	}
 
-	/** Fits a BoundingBox or a BoundingSphere to view.
-		@param boundingVolume Instance of {BoundingSphere} or {BoundingBox} */
+	/**
+	 * Fits a BoundingBox or a BoundingSphere to view. Prefer CameraComponent.fitToView(), which
+	 * also updates the node.
+	 * @param boundingVolume Instance of {BoundingSphere} or {BoundingBox}
+	 */
 	fitToView(boundingVolume) {
 		if (!(boundingVolume instanceof BoundingVolume) || !boundingVolume.center) { return; }
 
@@ -271,6 +288,10 @@ class Camera extends Serializable {
 		this.setPosition(pos);
 	}
 
+	/**
+	 * Temporarily uploads other view/projection matrices to the camera uniform block, e.g. for
+	 * rendering from a light's point of view. Undo with restoreViewProjection().
+	 */
 	replaceViewProjection(context: RenderingContext, projection: any, view: any) {
 		const gl = context.gl;
 
@@ -280,6 +301,7 @@ class Camera extends Serializable {
 		this.block.unbindBuffer(context);
 	}
 
+	/** Re-uploads the camera's own matrices after replaceViewProjection() */
 	restoreViewProjection(context: RenderingContext) {
 		const gl = context.gl;
 

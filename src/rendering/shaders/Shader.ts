@@ -9,9 +9,13 @@ import DefinitionsHelper from "../DefinitionsHelper";
 import BlockLocations from "./BlockLocations";
 
 /**
- * Used to compile and link vertex and fragment shader to a shader program.
+ * A GLSL program made of a vertex and a fragment shader. Usually obtained from the assets manager
+ * (addShader/addShaderSource), which fills in the sources once loaded. Compiles and links lazily
+ * on first use(); compile and link errors are logged and mark the shader as failed.
+ *
+ * #define lines are prepended to the sources at compile time; the renderer creates
+ * per-material variants with RenderingContext.selectShader().
  */
-
 class Shader extends Serializable {
 	descriptor: ShaderDescriptor;
 	context: any;
@@ -66,7 +70,7 @@ class Shader extends Serializable {
 		return ["descriptor"];
 	}
 
-	/** Creates a fragment shader from given code and adds it to this shader program
+	/** Creates a vertex shader from given code and adds it to this shader program
 		@param code Shader code */
 	addVertexShader(code): any {
 		this.vertexShader = new VertexShader(this, code);
@@ -89,7 +93,12 @@ class Shader extends Serializable {
 		shader.attach();
 	}
 
-	/** Add a #define, replacing an existing one if needed */
+	/**
+	 * Adds a #define, replacing an existing one with the same name. Only affects compilation, so
+	 * call before the shader is first used.
+	 * @param name Macro name
+	 * @param value Macro value, if any
+	 */
 	addDefinition(name: string, value?: string) {
 		this.hash ^= this.definitions.hash;	// Remove old hash
 		this.definitions.addDefinition(name, value);
@@ -138,6 +147,7 @@ class Shader extends Serializable {
 		this.bindUniforms(uniforms);
 	}
 
+	/** @return Location of a vertex attribute; built-in attribute names have fixed locations */
 	getAttribLocation(bufferName): any {
 		if (bufferName in ExplicitAttributeLocations) {
 			return ExplicitAttributeLocations[bufferName];
@@ -146,6 +156,7 @@ class Shader extends Serializable {
 		return this.context.gl.getAttribLocation(this.program, bufferName);
 	}
 
+	/** @return Location of a uniform (cached), or null if the program does not use it */
 	getUniformLocation(uniformName): any {
 		if (!(uniformName in this.uniformLocations)) {
 			this.uniformLocations[uniformName] = this.context.gl.getUniformLocation(this.program, uniformName);
@@ -240,6 +251,7 @@ class Shader extends Serializable {
 		gl.activeTexture(gl.TEXTURE0);
 	}
 
+	/** Recreates and relinks the program after a context loss */
 	onContextRestored(context): any {
 		this.context = context;
 		this.program = context.gl.createProgram();
@@ -254,6 +266,7 @@ class Shader extends Serializable {
 		this.link();
 	}
 
+	/** Binds the engine's shared uniform blocks (e.g. Camera) to their fixed binding points */
 	updateGlobalBlockBindings(context: RenderingContext) {
 		for (const blockName in BlockLocations) {
 			const index = context.gl.getUniformBlockIndex(this.program, blockName);

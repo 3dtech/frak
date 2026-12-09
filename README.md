@@ -8,7 +8,7 @@ plan visualization and content management platform, mainly used for wayfinding a
 
 ## Features
 * Deferred, physically based renderer
-	- requires *WEBGL_draw_buffers*
+	- requires WebGL 2
 * Order-independent transparency ([paper](http://jcgt.org/published/0002/02/09/))
 * Real-time shadows
 * Dynamic textures
@@ -23,9 +23,132 @@ plan visualization and content management platform, mainly used for wayfinding a
 * Automatic loading of related resources
 * Supported assets:
 	- Shaders: GLSL
-	- Textures: JPEG, PNG
-	- Models: glTF
+	- Textures: any image format the browser can decode (JPEG, PNG, WebP, ...)
+	- Models: glTF (.gltf, .glb), plus the legacy FRAK JSON and binary (.data) formats
 	- Fonts: Canvas text API
+
+## Building
+
+```sh
+npm install
+npm run build          # ES module: builds/frak.js, builds/frak.debug.js, builds/frak.d.ts
+npm run build-browser  # Script tag: builds/frak-<version>.min.js (+ debug) and frak-latest.* copies
+npm run build-shaders  # Regenerate src/rendering/shaders/BuiltInShaders.ts after editing assets/shaders
+```
+
+The browser build exposes every class as a global (`Engine`, `OrbitController`, ...). The one exception is `Node`,
+which is exposed as `FrakNode` to avoid clashing with the DOM's `Node`. Both builds also install the bundled
+gl-matrix (`vec3`, `mat4`, `quat`, ...) as globals.
+
+## Usage
+
+### Creating an engine and loading a model
+
+```js
+import { Engine, OrbitController } from "frak";
+
+// Canvas element or its ID. Options are optional; see DEFAULT_OPTIONS in src/engine/Engine.ts
+const engine = new Engine("canvas", { assetsPath: "assets/" });
+const scene = engine.scene;
+
+// add...() returns the resource right away; it is filled in by load()
+const model = engine.assetsManager.addModel("models/building.glb");
+
+engine.assetsManager.load(() => {
+	scene.root.addNode(model);
+
+	// The scene comes with a camera node and a directional light. Orbit the camera around the model
+	const orbit = scene.cameraNode.addComponent(new OrbitController());
+	orbit.target.value = model.transform;
+	orbit.minimumDistance = 5;
+	orbit.maximumDistance = 100;
+	orbit.setDistance(30);
+}, progress => console.log(`Loading: ${Math.round(progress * 100)}%`));
+
+// Starts the scene (calls onLoad/onStart on components) and the frame loop
+engine.run();
+```
+
+Assets are cached by path, so adding the same model again returns the same node. To place a model several times,
+add copies made with `model.instantiate()`.
+
+### Moving things around
+
+Every node has a `transform`. Change the relative (parent-space) transform; world-space `absolute` matrices are
+recalculated each frame.
+
+```js
+const copy = model.instantiate();
+
+copy.transform.setPosition([10, 0, 0]);
+copy.transform.rotate(Math.PI / 2, [0, 1, 0]);
+scene.root.addNode(copy);
+
+scene.root.find("Building/Floor 1");      // find nodes by name path
+copy.disable();                           // hide (disables all components in the subtree)
+```
+
+### Writing a component
+
+Behaviour lives in components. Override the lifecycle hooks you need; `type()` is required.
+
+```js
+import { Component } from "frak";
+
+class Spinner extends Component {
+	speed = 1; // radians per second
+
+	type() {
+		return "Spinner";
+	}
+
+	onUpdate(engine) {
+		this.node.transform.rotate(this.speed * engine.fps.getDelta() / 1000, [0, 1, 0]);
+	}
+}
+
+copy.addComponent(new Spinner());
+```
+
+The hooks are called in this order: `onAdd`, `onAddScene`, `onLoad`, `onStart`, then `onUpdate` / `onPreRender` /
+`onPostRender` every frame, and finally `onEnd`, `onRemoveScene`, `onRemove`.
+
+### Handling input
+
+Controllers are components that receive input events while their node is in the scene. Positions are in canvas pixels.
+
+```js
+import { Controller, Node } from "frak";
+
+class ClickLogger extends Controller {
+	type() {
+		return "ClickLogger";
+	}
+
+	onClick(position, button) {
+		const ray = this.getScene().cameraComponent.screenPointToRay(position);
+
+		console.log("Clicked", button, ray);
+	}
+
+	onUpdate() {
+		if (this.key("Shift")) {
+			// Shift is held (key() takes KeyboardEvent.key values)
+		}
+	}
+}
+
+scene.root.addNode(new Node("Input")).addComponent(new ClickLogger());
+```
+
+### Lifecycle
+
+* `engine.run()` / `engine.pause()`: start and pause rendering. The engine also pauses while the page is hidden,
+  unless the `runInBackground` option is set.
+* `engine.startIdle(fps)` / `engine.stopIdle()`: lower the frame rate while nothing is happening.
+* `engine.stop()`: pause and end the scene (calls `onEnd` on all components).
+
+The `tests/` directory contains small HTML pages that exercise individual features and serve as further examples.
 
 ## Architecture
 The scene graph is a tree made up of instances of **Node**.

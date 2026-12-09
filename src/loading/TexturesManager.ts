@@ -15,7 +15,10 @@ type ResourceType<T extends  Descriptors> =
 	T extends TextureDescriptor ? Texture :
 	(T extends CubeTextureDescriptor ? CubeTexture : never);
 
-/** External texture instance. */
+/**
+ * Loads 2D and cube textures from images. Usually used through AssetsManager.addTexture().
+ * Decoded images are cached by path for the lifetime of the manager.
+ */
 class TexturesManager extends Manager<Descriptors, Resources> {
 	context: any;
 	/** Decoded images, keyed by the path they were loaded from, so an image shared by
@@ -58,18 +61,22 @@ class TexturesManager extends Manager<Descriptors, Resources> {
 		return image;
 	}
 
-	/** Adds new texture descriptor to loading queue. This is a helper
-		function to load textures simply by providing path */
+	/**
+	 * Queues a 2D texture.
+	 * @param source Path or URL of the image
+	 * @return Texture, empty until loaded
+	 */
 	add(source): any {
 		source = this.sourceCallback(source);
 		var d = new TextureDescriptor(source);
 		return this.addDescriptor(d);
 	}
 
-	/** Adds a new cube texture
-		* @param sources Array of 6 image URIs
-		* @return CubeTexture
-		*/
+	/**
+	 * Queues a cube texture, e.g. for a skybox or image-based light.
+	 * @param sources 6 image paths, ordered as the CubeTexture face constants (FRONT, BACK, LEFT, RIGHT, BOTTOM, TOP)
+	 * @return CubeTexture, empty until loaded
+	 */
 	addCube(sources): any {
 		if (sources.length != 6)
 			throw "TexturesManager.addCube: Cube textures require 6 image URIs";

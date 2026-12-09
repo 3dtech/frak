@@ -14,29 +14,55 @@ import pkg from "../../package.json";
 type Tonemap = "aces" | null;
 type Filtering = 2 | 4 | 8 | 16 | false;
 
+/**
+ * Options accepted by the Engine constructor. Every field is optional; omitted fields keep the
+ * value listed here. Unknown keys are silently ignored.
+ */
 const DEFAULT_OPTIONS = {
-	anisotropicFiltering: 4 as Filtering, // Set to integer (i.e. 2, 4, 8, 16) or false to disable
+	/** Anisotropic filtering level for textures (2, 4, 8 or 16), or false to disable */
+	anisotropicFiltering: 4 as Filtering,
+	/** Enables the FXAA post-process */
 	antialias: false,
+	/** Prefix prepended to every relative asset path requested through the AssetsManager */
 	assetsPath: "",
+	/** Internal flag set by captureScreenshot(); there is normally no reason to set it yourself */
 	captureScreenshot: false,
+	/**
+	 * Called when a WebGL2 context cannot be created. Return true to suppress the default red
+	 * "WebGL seems to be unavailable" banner. The constructor throws either way.
+	 */
 	contextErrorCallback: undefined as (() => boolean) | undefined,
+	/** Called after the engine has paused itself because the WebGL context was lost */
 	contextLostCallback: undefined as (() => void) | undefined,
+	/** Attributes passed to canvas.getContext("webgl2", ...) */
 	contextOptions: undefined as WebGLContextAttributes | undefined,
+	/** Currently unused */
 	debug: false,
-	defaultRequestedFPS: 60.0, // was 60
+	/** Frame rate that stopIdle() returns to */
+	defaultRequestedFPS: 60.0,
+	/** Width and height in pixels of directional light shadow maps */
 	directionalShadowResolution: 2048,
+	/** Enables the emissive render pass. Turned off automatically if the GPU has too few draw buffers */
 	emissiveEnabled: false, // TODO: Remove this for an automatic detection
+	/** Uses the legacy ambient lighting pass. Turned off automatically if the GPU has too few draw buffers */
 	legacyAmbient: true,
+	/** Resolution multiplier for the main camera's render target, relative to the canvas size */
 	renderScale: 1.0,
+	/** Target frame rate. Frames are skipped to stay at or below this; see startIdle() */
 	requestedFPS: 60.0,
+	/** Keep rendering while the page is hidden. By default the engine pauses on visibilitychange */
 	runInBackground: false,
+	/** Only re-render a light's shadow map on frames where its `updateThisFrame` flag is set */
 	shadowManualUpdate: false,
+	/** Draws an FPS / renderer-count overlay over the canvas */
 	showDebug: false,
+	/** Currently unused */
 	softShadows: false,
+	/** Currently unused; SSAO is controlled through the camera pipeline's SSAOPostProcess stage */
 	ssao: false,
+	/** Tonemapping operator applied to the final image, or null for none */
 	tonemap: "aces" as Tonemap,
 };
-
 type Options = typeof DEFAULT_OPTIONS;
 type XRMode = "ar" | "vr";
 type LegacyImmersiveMode = "legacy-ar" | "legacy-vr";
@@ -44,17 +70,39 @@ type ImmersiveMode = LegacyImmersiveMode | XRMode;
 
 const [major, minor, patch] = pkg.version.split(".").map(Number);
 
-/** The FRAK Web Engine */
+/**
+ * The FRAK engine: owns the WebGL2 context, the scene, the asset managers and the frame loop.
+ *
+ * Typical usage:
+ *
+ *     const engine = new Engine("canvas-id", { assetsPath: "assets/" });
+ *     const model = engine.assetsManager.addModel("models/building.glb");
+ *
+ *     engine.assetsManager.load(() => {
+ *         engine.scene.root.addNode(model);
+ *         engine.scene.cameraComponent.fitNodeToView(model);
+ *     });
+ *
+ *     engine.run();
+ *
+ * Note that `Scene.start` (and therefore every `Component.onStart`) runs on the first `run()`, so
+ * components added before then start together; components added later start immediately.
+ */
 class Engine {
-	/** FRAK version */
+	/** FRAK version, taken from package.json at build time */
 	static readonly majorVersion = major;
 	static readonly minorVersion = minor;
 	static readonly patchVersion = patch;
 	static readonly version = `${major}.${minor}.${patch}`;
 
 	/**
-	 * Tries and returns supported modes in the order: `ar`, `vr`, `legacy-ar`, `legacy-vr`.
-	 * Non-legacy modes mean WebXR
+	 * Lists the immersive modes this device can start, best first. Pass one of them to startImmersive().
+	 *
+	 * Non-legacy modes (`ar`, `vr`) are WebXR; the legacy modes use device orientation events and,
+	 * for `legacy-ar`, the rear camera as a background. WebXR detection is currently commented out,
+	 * so only `legacy-ar` and `legacy-vr` are ever returned.
+	 * Does not prompt for any permissions.
+	 * @return Supported modes, empty if none
 	 */
 	static async getImmersiveSupport(): Promise<ImmersiveMode[]> {
 		const modes: ImmersiveMode[] = [];
@@ -107,11 +155,17 @@ class Engine {
 	private queuedInlineFrame: number | null = null;
 	private stopCamera?: () => void;
 
+	/** Options the engine was created with, merged over the defaults. Some can be changed at runtime (e.g. requestedFPS) */
 	options: Options;
+	/** Wrapper around the WebGL2 context and canvas */
 	context: RenderingContext;
+	/** The scene being rendered. Add content under `scene.root` */
 	scene: Scene;
+	/** Frame rate meter; see `fps.getAverage()` */
 	fps: FPS;
+	/** True between run() and pause()/stop() */
 	running: boolean;
+	/** Pointer, wheel and keyboard input, dispatched to Controller components */
 	input: Input;
 	screenshot: any;
 	onScreenshotCaptured: any;
@@ -119,7 +173,9 @@ class Engine {
 	debugWidth: any;
 	debugFPS: any;
 	debugCount: any;
+	/** Loads and caches models, textures, shaders and text. See AssetsManager */
 	assetsManager: AssetsManager;
+	/** Shared 1x1 opaque white texture, useful as a neutral fallback */
 	WhiteTexture: Texture;
 	WhiteTextureSampler: Sampler;
 	DiffuseFallbackSampler: Sampler;
@@ -134,8 +190,11 @@ class Engine {
 	readonly majorVersion = Engine.majorVersion;
 
 	/**
-	 * @param canvas Canvas element or ID or jQuery container
-	 * @param [options] Engine options
+	 * Creates the rendering context, scene, assets manager and input handling. Does not start
+	 * rendering; call run() for that.
+	 * @param canvas Canvas element, its ID, or a jQuery object wrapping it
+	 * @param [options] Engine options; see DEFAULT_OPTIONS for what each one does
+	 * @throws If WebGL2 is not available or the canvas cannot be found
 	 */
 	constructor(canvas: Canvas, options: Partial<Options> = {}) {
 		this.options = merge(DEFAULT_OPTIONS, options);
@@ -410,9 +469,7 @@ class Engine {
 		this.runXR(this.immersiveSession);
 	}
 
-	/**
-	 *
-	 */
+	/** Handler for `webglcontextlost`: pauses the engine and calls options.contextLostCallback */
 	onContextLost(event) {
 		console.log("FRAK: Rendering context lost");
 		event.preventDefault();
@@ -421,9 +478,7 @@ class Engine {
 		this.options.contextLostCallback?.();
 	}
 
-	/**
-	 *
-	 */
+	/** Handler for `webglcontextrestored`: recreates GL resources and resumes rendering */
 	onContextRestored(event) {
 		console.log("FRAK: Rendering context restored");
 		this.context.engine = this;
@@ -432,7 +487,9 @@ class Engine {
 	}
 
 	/**
-	 *
+	 * Handler for `visibilitychange`: pauses while the page is hidden and resumes when it is shown
+	 * again, unless options.runInBackground is set. An engine that was already paused when the page
+	 * was hidden stays paused.
 	 */
 	onVisibilityChange() {
 		if (!this.options.runInBackground) {
@@ -457,7 +514,8 @@ class Engine {
 	}
 
 	/**
-	 *
+	 * Handler for the fullscreen change events: stretches the canvas over the screen on enter and
+	 * restores its previous styles and size on exit. Also exits legacy immersive mode on exit.
 	 */
 	onFullscreenChange() {
 		const canvas = this.context.canvas;
@@ -522,16 +580,19 @@ class Engine {
 	}
 
 	/**
-	 *
+	 * Creates the camera uniform blocks for every camera in the scene. Called internally once a
+	 * shader exposing the Camera block has been linked; not intended to be called by users.
 	 */
 	initCameras(program: WebGLProgram) {
 		this.cameraBlockProgram = program;
 		this.scene.initCameras(this.context, program);
 	}
 
-	/** Starts the engine. The engine will try to draw frames at the "requestedFPS" specified
-		in the options that were passed to the constructor. The default value is 30fps.
-		If requestAnimationFrame function is not available then setTimeout is used. */
+	/**
+	 * Starts (or resumes) the frame loop and input handling. The first call also starts the scene,
+	 * which calls onLoad/onStart on all components. Frames are driven by requestAnimationFrame and
+	 * throttled to options.requestedFPS (60 by default). Does nothing if already running.
+	 */
 	run() {
 		if (this.running) {
 			return;
@@ -543,7 +604,13 @@ class Engine {
 		this.runWindow();
 	}
 
-	/** Starts immersive mode, call `Engine.getImmersiveSupport()` first for which mode you can launch */
+	/**
+	 * Switches rendering to an immersive camera. Call Engine.getImmersiveSupport() first to find a
+	 * mode this device supports.
+	 * @param cb Called when immersive mode ends, including when it fails to start
+	 * @param mode Mode to start
+	 * @param domOverlay Element to show over the scene (WebXR `dom-overlay`, ignored in legacy modes)
+	 */
 	async startImmersive(cb?: () => void, mode: ImmersiveMode = "ar", domOverlay?: Element) {
 		this.pauseInline();
 
@@ -571,24 +638,28 @@ class Engine {
 		}
 	}
 
-	/** Exits immersive mode */
+	/** Exits immersive mode and returns to the default camera. Safe to call when not immersive */
 	async exitImmersive() {
 		await this.immersiveSession?.end();
 		this.onExitImmersive(); // For legacy immersive sessions, where end event is not fired
 	}
 
 	/**
-		This is called when scene has finished starting up.
-		Overide to get this call from outside.
-
-		XXX: It would probably make more sense to have this callback in the Scene class.
-	*/
+	 * Called once the scene has finished starting, i.e. after every queued component's onStart has
+	 * run. Does nothing by default; assign a function to get notified:
+	 *
+	 *     engine.sceneStarted = () => hideSpinner();
+	 *
+	 * XXX: It would probably make more sense to have this callback in the Scene class.
+	 */
 	// eslint-disable-next-line class-methods-use-this
 	sceneStarted() { }
 
-	/** Stops the engine by pausing the engine and calling Scene.end() method.
-		Component.onEnd(context,engine) method will be called for all components.
-		Subsequent call to run() will start the engine again. */
+	/**
+	 * Pauses the engine, removes all input listeners and ends the scene, calling
+	 * Component.onEnd(context, engine) on every started component. A later run() starts the scene
+	 * again from scratch (onLoad/onStart are called again).
+	 */
 	stop() {
 		this.running = false;
 		this.pause();
@@ -599,7 +670,10 @@ class Engine {
 		}
 	}
 
-	/** Pauses the engine, call run to start it again. */
+	/**
+	 * Stops the frame loop and pointer input without ending the scene; run() resumes where it left
+	 * off. Also ends any immersive session.
+	 */
 	pause() {
 		this.running = false;
 		void this.immersiveSession?.end();
@@ -608,7 +682,7 @@ class Engine {
 		this.input.pause();
 	}
 
-	/** Toggles engine pause */
+	/** Calls run() if paused, pause() if running */
 	togglePause() {
 		if (!this.running) {
 			this.run();
@@ -617,7 +691,11 @@ class Engine {
 		}
 	}
 
-	/** Requests engine to go to fullscreen */
+	/**
+	 * Requests fullscreen for the canvas. Must be called from a user gesture handler.
+	 * @param useUpscaling If true, keep the canvas resolution and let CSS stretch it;
+	 *                     otherwise the canvas is resized to the screen
+	 */
 	requestFullscreen(useUpscaling?) {
 		if (!FRAK.fullscreenEnabled) {
 			console.warn("FRAK: Fullscreen API is disabled in this browser.");
@@ -642,21 +720,27 @@ class Engine {
 	}
 
 	/**
-		Idle rendering. Try'is to draw in low (1) fps
-		@fps {float} idle at given fps, default is 1
-	*/
+	 * Lowers the frame rate to save power, e.g. while the user is not interacting. Updates and
+	 * rendering both run at this rate. Undo with stopIdle().
+	 * @param fps Frame rate to idle at
+	 */
 	startIdle(fps = 1.0) {
 		this.options.requestedFPS = fps;
 	}
 
-	/**
-		Stop idling and return to normal fps
-	*/
+	/** Returns to options.defaultRequestedFPS after startIdle() */
 	stopIdle() {
 		this.options.requestedFPS = this.options.defaultRequestedFPS;
 	}
 
-	/** Runs engine to render a single frame and do an update */
+	/**
+	 * Runs one update step (input, components' onUpdate, transforms) if enough time has passed for
+	 * options.requestedFPS. Rendering is done by the caller. Used by the frame loop; not usually
+	 * called directly.
+	 * @param then Timestamp of the last update
+	 * @param now Current timestamp
+	 * @return The new `then`; equal to the given one if the update was skipped
+	 */
 	update(then: DOMHighResTimeStamp, now: DOMHighResTimeStamp): DOMHighResTimeStamp {
 		let delta = now - then;
 		let interval = 1000 / this.options.requestedFPS;
@@ -680,9 +764,7 @@ class Engine {
 		return then;
 	}
 
-	/**
-	 *
-	 */
+	/** Turns off options the GPU cannot support (based on MAX_DRAW_BUFFERS), with a warning */
 	validateOptions(context: RenderingContext) {
 		const gl = context.gl;
 		const maxBuffers = gl.getParameter(gl.MAX_DRAW_BUFFERS);
@@ -702,15 +784,13 @@ class Engine {
 		}
 	}
 
-	/**
-	 *
-	 */
+	/** @deprecated No-op, kept for backwards compatibility. Cameras follow the canvas size automatically */
 	// eslint-disable-next-line class-methods-use-this
 	resize() {
 		// Legacy
 	}
 
-	/** Helper function for displaying renderer statistics. */
+	/** Logs the number of visible opaque and transparent renderers to the console */
 	stats() {
 		if (!this.scene) {
 			return;
@@ -723,9 +803,7 @@ class Engine {
 		console.log("================================================");
 	}
 
-	/**
-	 *
-	 */
+	/** Draws the options.showDebug overlay. Called by update() */
 	renderDebugInfo() {
 		const organizer = this.scene.organizer;
 
@@ -790,9 +868,7 @@ class Engine {
 		this.debugCount--;
 	}
 
-	/**
-	 *
-	 */
+	/** Grabs the canvas contents for a pending captureScreenshot() request */
 	_captureScreenshot() {
 		const shot = (this.context.gl.canvas as HTMLCanvasElement).toDataURL();
 		if (shot && this.onScreenshotCaptured) {
@@ -802,9 +878,12 @@ class Engine {
 	}
 
 	/**
-	 *
+	 * Captures the canvas as a PNG data URL on the next update and passes it to the callback.
+	 * Requires the context to be created with `contextOptions: { preserveDrawingBuffer: true }`,
+	 * otherwise the image may come out blank.
+	 * @param callback Receives the data URL
 	 */
-	captureScreenshot(callback) {
+	captureScreenshot(callback: (dataUrl: string) => void) {
 		if (typeof callback === "function") {
 			this.options.captureScreenshot = true;
 			this.onScreenshotCaptured = callback;
