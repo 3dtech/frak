@@ -7,7 +7,6 @@ declare global {
 	var mat4: any;
 
 	var jDataView: any;
-	var WebGLDebugUtils: any;
 }
 
 export {}

@@ -7,10 +7,6 @@ import Shader from "./shaders/Shader";
 import fallbackTextures from "rendering/materials/FallbackTextures";
 import type DefinitionsHelper from "./DefinitionsHelper";
 
-declare global {
-	var WebGLDebugUtils: any;
-}
-
 interface ShaderCache {
 	[shaderHash: number]: {
 		[definitionsHash: number]: Shader;
@@ -23,9 +19,6 @@ type Canvas = HTMLCanvasElement | string | null;
  * Wraps the canvas and its WebGL2 context, plus per-frame rendering state (matrix stacks, the
  * camera being rendered). Available as `engine.context`; `context.gl` is the raw
  * WebGL2RenderingContext.
- *
- * If the page defines WebGLDebugUtils (tests/webgl-debug.js), the context is wrapped to throw on
- * every GL error and to allow simulating context loss.
  */
 class RenderingContext {
 	canvas: HTMLCanvasElement;
@@ -65,11 +58,6 @@ class RenderingContext {
 
 		this.canvas = canvas as HTMLCanvasElement;
 
-		if (typeof WebGLDebugUtils !== "undefined") {
-			this.canvas = WebGLDebugUtils.makeLostContextSimulatingCanvas(canvas);
-			(this.canvas as any).setRestoreTimeout(2000);
-		}
-
 		// Try to get rendering context for WebGL
 		const gl = this.canvas.getContext("webgl2", contextOptions);
 
@@ -95,18 +83,6 @@ class RenderingContext {
 		}
 
 		this.gl = gl;
-
-		if (typeof WebGLDebugUtils !== "undefined") {
-			this.gl = WebGLDebugUtils.makeDebugContext(
-				this.gl,
-				function throwOnGLError(err, funcName, args) {
-					throw WebGLDebugUtils.glEnumToString(err) +
-					" was caused by call to: " + funcName + JSON.stringify(args);
-				},
-			);
-
-			console.warn("Using WebGLDebugUtils");
-		}
 
 		this.modelview = new MatrixStack(); // /< Modelview matrix stack
 		this.projection = new MatrixStack(); // /< Projection matrix stack
@@ -153,19 +129,11 @@ class RenderingContext {
 		return this.engine.assetsManager.shadersManager.getSnippet(name);
 	}
 
-	/**
-	 * Debug helper: returns gl.getError(), throwing if the context is lost or, with
-	 * WebGLDebugUtils present, on any error.
-	 */
-	error(): any {
+	/** Debug helper: returns gl.getError(), throwing if the context is lost */
+	error(): number {
 		if (this.isContextLost()) { throw Error("Context lost"); }
 
-		let err = this.gl.getError();
-		if (err > 0 && typeof WebGLDebugUtils !== "undefined") {
-			throw Error("GL_ERROR: " + WebGLDebugUtils.glEnumToString(err));
-		}
-
-		return err;
+		return this.gl.getError();
 	}
 
 	isContextLost(): any {
