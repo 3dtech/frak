@@ -40,5 +40,4 @@ class TonemapRenderStage extends PBRRenderStage {
 	}
 }
 
-globalThis.TonemapRenderStage = TonemapRenderStage;
 export default TonemapRenderStage;

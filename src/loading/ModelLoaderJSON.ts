@@ -307,5 +307,4 @@ class ModelLoaderJSON {
 	}
 }
 
-globalThis.ModelLoaderJSON = ModelLoaderJSON;
 export default ModelLoaderJSON;

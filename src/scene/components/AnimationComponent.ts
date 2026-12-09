@@ -27,5 +27,4 @@ class AnimationComponent extends Serializable {
 	}
 }
 
-globalThis.AnimationComponent = AnimationComponent;
 export default AnimationComponent;

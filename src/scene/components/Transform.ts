@@ -162,5 +162,4 @@ class Transform extends Component {
 	}
 }
 
-globalThis.Transform = Transform;
 export default Transform;

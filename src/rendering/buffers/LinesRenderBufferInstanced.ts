@@ -99,5 +99,4 @@ class LinesRenderBufferInstanced extends RenderBuffer {
 	}
 }
 
-globalThis.LinesRenderBufferInstanced = LinesRenderBufferInstanced;
 export default LinesRenderBufferInstanced;

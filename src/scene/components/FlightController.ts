@@ -145,6 +145,4 @@ class FlightController extends Controller {
 
 }
 
-globalThis.FlightController = FlightController;
-
 export default FlightController;

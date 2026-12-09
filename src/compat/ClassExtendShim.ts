@@ -17,7 +17,7 @@ import RendererOrganizer from "rendering/camera/RendererOrganizer";
 import ScreenQuad from "rendering/camera/ScreenQuad";
 import Renderer from "rendering/renderers/Renderer";
 import SamplerAccumulator from "rendering/shaders/SamplerAccumulator";
-import Serializable from './scene/Serializable';
+import Serializable from 'scene/Serializable';
 import Subshader from "rendering/shaders/Subshader";
 import DynamicSpace from "rendering/spaces/DynamicSpace";
 import CyclicSerializer from "scene/CyclicSerializer";

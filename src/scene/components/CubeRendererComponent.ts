@@ -7,5 +7,4 @@ class CubeRendererComponent extends RendererComponent {
 
 }
 
-globalThis.CubeRendererComponent = CubeRendererComponent;
 export default CubeRendererComponent;

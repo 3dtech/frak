@@ -26,5 +26,4 @@ class VerticalBillboard extends Billboard {
 	}
 }
 
-globalThis.VerticalBillboard = VerticalBillboard;
 export default VerticalBillboard;

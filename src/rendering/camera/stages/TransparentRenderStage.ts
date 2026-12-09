@@ -164,5 +164,4 @@ class TransparentRenderStage extends RenderStage {
 	}
 }
 
-globalThis.TransparentRenderStage = TransparentRenderStage;
 export default TransparentRenderStage;

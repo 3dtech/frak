@@ -148,5 +148,4 @@ class MainRenderStage extends RenderStage {
 	}
 }
 
-globalThis.MainRenderStage = MainRenderStage;
 export default MainRenderStage;

@@ -15,5 +15,4 @@ class TextRendererComponent extends MeshRendererComponent {
 	}
 }
 
-globalThis.TextRendererComponent = TextRendererComponent;
 export default TextRendererComponent;

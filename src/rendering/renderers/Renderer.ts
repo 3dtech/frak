@@ -104,6 +104,4 @@ class Renderer {
 
 }
 
-globalThis.Renderer = Renderer;
-
 export default Renderer;

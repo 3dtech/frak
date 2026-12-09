@@ -11,5 +11,4 @@ var ExplicitAttributeLocations = {
 	'color': 5,
 };
 
-globalThis.ExplicitAttributeLocations = ExplicitAttributeLocations;
 export default ExplicitAttributeLocations;

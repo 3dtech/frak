@@ -44,5 +44,4 @@ class DefinitionsHelper {
 	}
 }
 
-globalThis.DefinitionsHelper = DefinitionsHelper;
 export default DefinitionsHelper;

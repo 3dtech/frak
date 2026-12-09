@@ -19,6 +19,4 @@ class VertexShader extends Subshader {
 
 }
 
-globalThis.VertexShader = VertexShader;
-
 export default VertexShader;

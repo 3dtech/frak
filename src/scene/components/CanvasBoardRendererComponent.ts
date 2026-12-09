@@ -7,5 +7,4 @@ class CanvasBoardRendererComponent extends MeshRendererComponent {
 	}
 }
 
-globalThis.CanvasBoardRendererComponent = CanvasBoardRendererComponent;
 export default CanvasBoardRendererComponent;

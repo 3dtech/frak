@@ -19,6 +19,4 @@ class FragmentShader extends Subshader {
 
 }
 
-globalThis.FragmentShader = FragmentShader;
-
 export default FragmentShader;

@@ -93,5 +93,4 @@ class DynamicSpace {
 	}
 }
 
-globalThis.DynamicSpace = DynamicSpace;
 export default DynamicSpace;

@@ -142,5 +142,4 @@ class TexturesManager extends Manager<Descriptors, Resources> {
 	}
 }
 
-globalThis.TexturesManager = TexturesManager;
 export default TexturesManager;

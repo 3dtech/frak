@@ -18,5 +18,4 @@ class Resource extends Component {
 	}
 }
 
-globalThis.Resource = Resource;
 export default Resource;

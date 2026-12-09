@@ -271,6 +271,4 @@ export { Input_default as Input, Input_exports };
 import BuiltInShaders_default, * as BuiltInShaders_exports from 'rendering/shaders/BuiltInShaders';
 export { BuiltInShaders_default as BuiltInShaders, BuiltInShaders_exports };
 
-import 'ClassExtendShim';
-
 export default Engine_default;

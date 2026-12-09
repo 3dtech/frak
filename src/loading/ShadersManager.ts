@@ -130,5 +130,4 @@ class ShadersManager extends Manager<ShaderDescriptor, Shader> {
 	}
 }
 
-globalThis.ShadersManager = ShadersManager;
 export default ShadersManager;

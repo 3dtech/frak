@@ -19,5 +19,4 @@ class TextDescriptor extends Descriptor {
 	}
 }
 
-globalThis.TextDescriptor = TextDescriptor;
 export default TextDescriptor;

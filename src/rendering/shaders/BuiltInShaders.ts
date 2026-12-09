@@ -53,5 +53,4 @@ const BuiltInShaders = {
 	},
 };
 
-globalThis.BuiltInShaders = BuiltInShaders;
 export default BuiltInShaders;

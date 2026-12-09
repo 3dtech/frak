@@ -277,6 +277,4 @@ class Shader extends Serializable {
 	}
 }
 
-globalThis.Shader = Shader;
-
 export default Shader;

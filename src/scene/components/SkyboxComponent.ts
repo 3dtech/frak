@@ -36,5 +36,4 @@ class SkyboxComponent extends Component {
 	}
 }
 
-globalThis.SkyboxComponent = SkyboxComponent;
 export default SkyboxComponent;

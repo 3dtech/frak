@@ -798,5 +798,4 @@ class ModelLoaderGLTF {
 	}
 }
 
-globalThis.ModelLoaderGLTF = ModelLoaderGLTF;
 export default ModelLoaderGLTF;

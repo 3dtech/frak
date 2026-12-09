@@ -81,5 +81,4 @@ class UnlitRenderStage extends PBRRenderStage {
 	}
 }
 
-globalThis.UnlitRenderStage = UnlitRenderStage;
 export default UnlitRenderStage;

@@ -195,5 +195,4 @@ class TargetTexture extends RenderTarget {
 	}
 }
 
-globalThis.TargetTexture = TargetTexture;
 export default TargetTexture;

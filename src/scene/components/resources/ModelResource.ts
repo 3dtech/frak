@@ -55,5 +55,4 @@ class ModelResource extends Resource {
 	onLoaded() {}
 }
 
-globalThis.ModelResource = ModelResource;
 export default ModelResource;

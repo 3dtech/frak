@@ -29,5 +29,4 @@ class UniformVec2 extends Uniform {
 	}
 }
 
-globalThis.UniformVec2 = UniformVec2;
 export default UniformVec2;

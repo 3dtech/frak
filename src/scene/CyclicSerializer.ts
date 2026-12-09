@@ -204,6 +204,4 @@ class CyclicSerializer {
 
 }
 
-globalThis.CyclicSerializer = CyclicSerializer;
-
 export default CyclicSerializer;

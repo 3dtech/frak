@@ -132,5 +132,4 @@ class DirectionalLight extends Light {
 	}
 }
 
-globalThis.DirectionalLight = DirectionalLight;
 export default DirectionalLight;

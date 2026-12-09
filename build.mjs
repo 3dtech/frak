@@ -73,10 +73,10 @@ async function buildVariant(v) {
 			sourcemap: false,
 			target: "esnext",
 			lib: {
-				entry: resolve(__dirname, "src/entry.ts"),
+				entry: resolve(__dirname, module ? "src/entry.ts" : "src/entry.legacy.ts"),
 				formats: [module ? "es" : "iife"],
 
-				// IIFE needs a global name; the engine registers its own globals
+				// IIFE needs a global name; the legacy entry registers the classes as globals
 				// (FRAK, etc.) so this one is just a namespace for the exports
 				name: "FrakExports",
 				fileName: () => fileName,

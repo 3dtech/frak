@@ -138,6 +138,4 @@ class Sampler extends Serializable {
 
 }
 
-globalThis.Sampler = Sampler;
-
 export default Sampler;

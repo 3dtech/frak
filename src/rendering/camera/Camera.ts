@@ -312,6 +312,5 @@ class Camera extends Serializable {
 	}
 }
 
-globalThis.Camera = Camera;
 export type { RenderCallback };
 export { Camera as default };

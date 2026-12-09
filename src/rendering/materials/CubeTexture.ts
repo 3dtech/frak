@@ -144,5 +144,4 @@ class CubeTexture extends BaseTexture {
 	}
 }
 
-globalThis.CubeTexture = CubeTexture;
 export default CubeTexture;

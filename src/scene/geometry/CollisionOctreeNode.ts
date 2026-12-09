@@ -383,5 +383,4 @@ class CollisionOctreeNode {
 	}
 }
 
-globalThis.CollisionOctreeNode = CollisionOctreeNode;
 export default CollisionOctreeNode;

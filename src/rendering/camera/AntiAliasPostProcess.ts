@@ -42,5 +42,4 @@ class AntiAliasPostProcess extends PostProcess {
 	}
 }
 
-globalThis.AntiAliasPostProcess = AntiAliasPostProcess;
 export default AntiAliasPostProcess;

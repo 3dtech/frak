@@ -62,5 +62,4 @@ class RendererComponent extends Component {
 	onContextRestored(context) {}
 }
 
-globalThis.RendererComponent = RendererComponent;
 export default RendererComponent;

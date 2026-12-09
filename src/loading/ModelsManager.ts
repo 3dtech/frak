@@ -177,5 +177,4 @@ class ModelsManager extends Manager<ModelDescriptor, Node> {
 	}
 }
 
-globalThis.ModelsManager = ModelsManager;
 export default ModelsManager;

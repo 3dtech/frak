@@ -175,5 +175,4 @@ class RenderBuffer {
 	}
 }
 
-globalThis.RenderBuffer = RenderBuffer;
 export default RenderBuffer;

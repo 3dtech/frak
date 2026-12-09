@@ -65,5 +65,4 @@ class OmniLight extends Light {
 	}
 }
 
-globalThis.OmniLight = OmniLight;
 export default OmniLight;

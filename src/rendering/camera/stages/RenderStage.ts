@@ -151,5 +151,4 @@ class RenderStage {
 	onContextRestored(context: RenderingContext) { }
 }
 
-globalThis.RenderStage = RenderStage;
 export default RenderStage;

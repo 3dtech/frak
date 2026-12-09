@@ -60,5 +60,4 @@ class Descriptor extends Serializable {
 	}
 }
 
-globalThis.Descriptor = Descriptor;
 export default Descriptor;

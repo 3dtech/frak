@@ -129,5 +129,4 @@ class XRCamera extends CameraComponent {
 	}
 }
 
-globalThis.XRCamera = XRCamera;
 export default XRCamera;

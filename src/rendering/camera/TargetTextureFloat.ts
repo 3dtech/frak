@@ -88,5 +88,4 @@ class TargetTextureFloat extends TargetTexture {
 	}
 }
 
-globalThis.TargetTextureFloat = TargetTextureFloat;
 export default TargetTextureFloat;

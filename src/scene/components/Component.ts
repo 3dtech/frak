@@ -171,5 +171,4 @@ class Component extends Serializable {
 	}
 }
 
-globalThis.Component = Component;
 export default Component;

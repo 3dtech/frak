@@ -40,5 +40,4 @@ class FPS {
 	}
 }
 
-globalThis.FPS = FPS;
 export default FPS;

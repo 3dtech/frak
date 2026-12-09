@@ -110,6 +110,4 @@ class GPUTerrain extends MeshRendererComponent {
 
 }
 
-globalThis.GPUTerrain = GPUTerrain;
-
 export default GPUTerrain;

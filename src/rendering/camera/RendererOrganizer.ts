@@ -136,5 +136,4 @@ class RendererOrganizer {
 	}
 }
 
-globalThis.RendererOrganizer = RendererOrganizer;
 export { RendererOrganizer as default, View };

@@ -62,7 +62,6 @@ var DataParserTypes = {
 					NODE_FACE_LIST_MESH_REFERENCE	: 0x00005011,
 					NODE_FACE_LIST_INDICES			: 0x00005012,
 
-
 	/** Helper function for getting canonical values for node IDs */
 	getName: function(value) {
 		for (var name in DataParserTypes) {
@@ -73,5 +72,4 @@ var DataParserTypes = {
 	}
 };
 
-globalThis.DataParserTypes = DataParserTypes;
 export default DataParserTypes;

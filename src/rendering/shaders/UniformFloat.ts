@@ -11,5 +11,4 @@ class UniformFloat extends Uniform {
 	}
 }
 
-globalThis.UniformFloat = UniformFloat;
 export default UniformFloat;

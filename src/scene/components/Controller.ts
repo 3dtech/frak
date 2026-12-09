@@ -189,6 +189,5 @@ class Controller extends Component {
 	onPinch(position, scale) {}
 }
 
-globalThis.Controller = Controller;
 export type { Events };
 export { Controller as default };

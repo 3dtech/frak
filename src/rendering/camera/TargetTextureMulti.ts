@@ -249,5 +249,4 @@ class TargetTextureMulti extends RenderTarget {
 	}
 }
 
-globalThis.TargetTextureMulti = TargetTextureMulti;
 export default TargetTextureMulti;

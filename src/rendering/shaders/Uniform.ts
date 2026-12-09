@@ -16,5 +16,4 @@ class Uniform {
 	}
 }
 
-globalThis.Uniform = Uniform;
 export default Uniform;

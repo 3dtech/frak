@@ -46,5 +46,4 @@ class Light extends Component {
 	}
 }
 
-globalThis.Light = Light;
 export default Light;

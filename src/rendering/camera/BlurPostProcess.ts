@@ -35,5 +35,4 @@ class BlurPostProcess extends PostProcess {
 	}
 }
 
-globalThis.BlurPostProcess = BlurPostProcess;
 export default BlurPostProcess;

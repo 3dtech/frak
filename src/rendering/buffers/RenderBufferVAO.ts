@@ -100,5 +100,4 @@ class RenderBufferVAO extends RenderBuffer {
 	}
 }
 
-globalThis.RenderBufferVAO = RenderBufferVAO;
 export default RenderBufferVAO;

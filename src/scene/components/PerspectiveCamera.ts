@@ -138,5 +138,4 @@ class PerspectiveCamera extends CameraComponent {
 	}
 }
 
-globalThis.PerspectiveCamera = PerspectiveCamera;
 export default PerspectiveCamera;

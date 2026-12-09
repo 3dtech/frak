@@ -51,5 +51,4 @@ class MatrixStack {
 	}
 }
 
-globalThis.MatrixStack = MatrixStack;
 export default MatrixStack;

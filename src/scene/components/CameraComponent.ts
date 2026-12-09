@@ -276,5 +276,4 @@ abstract class CameraComponent extends Component {
 	}
 }
 
-globalThis.CameraComponent = CameraComponent;
 export default CameraComponent;

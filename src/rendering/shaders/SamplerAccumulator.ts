@@ -19,5 +19,4 @@ class SamplerAccumulator {
 	}
 }
 
-globalThis.SamplerAccumulator = SamplerAccumulator;
 export default SamplerAccumulator;

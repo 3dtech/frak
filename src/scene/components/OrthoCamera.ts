@@ -19,5 +19,4 @@ class OrthoCamera extends CameraComponent {
 	}
 }
 
-globalThis.OrthoCamera = OrthoCamera;
 export default OrthoCamera;

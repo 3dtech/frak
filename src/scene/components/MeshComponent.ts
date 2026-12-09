@@ -25,5 +25,4 @@ class MeshComponent extends Component {
 	}
 }
 
-globalThis.MeshComponent = MeshComponent;
 export default MeshComponent;

@@ -29,5 +29,4 @@ class PostProcess extends RenderStage {
 	}
 }
 
-globalThis.PostProcess = PostProcess;
 export default PostProcess;

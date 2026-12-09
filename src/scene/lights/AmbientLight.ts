@@ -55,5 +55,4 @@ class AmbientLight extends Light {
 	}
 }
 
-globalThis.AmbientLight = AmbientLight;
 export default AmbientLight;

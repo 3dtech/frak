@@ -252,5 +252,4 @@ class ModelLoader {
 	}
 }
 
-globalThis.ModelLoader = ModelLoader;
 export default ModelLoader;

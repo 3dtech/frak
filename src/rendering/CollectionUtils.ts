@@ -51,7 +51,4 @@ function CollectionView(listReference, fnFilter, keepExact?) {
 	};
 }
 
-globalThis.CollectionReference = CollectionReference;
-globalThis.CollectionView = CollectionView;
-
 export { CollectionReference, CollectionView };

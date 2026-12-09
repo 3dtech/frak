@@ -207,7 +207,6 @@ var Primitives = {
 				submesh.normals[3*(n+3) + 1] = d[1];
 				submesh.normals[3*(n+3) + 2] = d[2];
 
-
 				// Set UV
 				submesh.texCoords2D[0][2*(n+0) + 0] = (Deg2Rad * (theta + dtheta))/(Math.PI*2);
 				submesh.texCoords2D[0][2*(n+0) + 1] = ((phi + dphi) * Deg2Rad)/Math.PI;
@@ -372,5 +371,4 @@ var Primitives = {
 	}
 };
 
-globalThis.Primitives = Primitives;
 export default Primitives;

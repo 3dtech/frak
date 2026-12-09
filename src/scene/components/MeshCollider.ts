@@ -70,5 +70,4 @@ class MeshCollider extends Collider {
 	}
 }
 
-globalThis.MeshCollider = MeshCollider;
 export default MeshCollider;

@@ -41,6 +41,4 @@ class CubeTextureDescriptor extends Descriptor {
 
 }
 
-globalThis.CubeTextureDescriptor = CubeTextureDescriptor;
-
 export default CubeTextureDescriptor;

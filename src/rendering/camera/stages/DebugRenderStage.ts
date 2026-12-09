@@ -92,5 +92,4 @@ class DebugRenderStage extends RenderStage {
 	}
 }
 
-globalThis.DebugRenderStage = DebugRenderStage;
 export default DebugRenderStage;

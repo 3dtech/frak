@@ -120,5 +120,4 @@ class SSAOBufferRenderStage extends RenderStage {
 	}
 }
 
-globalThis.SSAOBufferRenderStage = SSAOBufferRenderStage;
 export default SSAOBufferRenderStage;

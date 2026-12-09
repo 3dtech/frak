@@ -106,5 +106,4 @@ class BuffersRenderStage extends RenderStage {
 	}
 }
 
-globalThis.BuffersRenderStage = BuffersRenderStage;
 export default BuffersRenderStage;

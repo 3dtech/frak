@@ -46,5 +46,4 @@ class EmissiveRenderStage extends PBRRenderStage {
 	}
 }
 
-globalThis.EmissiveRenderStage = EmissiveRenderStage;
 export default EmissiveRenderStage;

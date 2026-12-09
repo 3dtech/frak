@@ -119,5 +119,4 @@ class Serializable {
 	onAfterUnserialize() {}
 }
 
-globalThis.Serializable = Serializable;
 export default Serializable;

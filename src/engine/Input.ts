@@ -518,5 +518,4 @@ class Input {
 	bind(...args: any[]) {}
 }
 
-globalThis.Input = Input;
 export default Input;

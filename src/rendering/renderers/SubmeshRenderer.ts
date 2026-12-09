@@ -175,6 +175,4 @@ class SubmeshRenderer extends Renderer {
 
 }
 
-globalThis.SubmeshRenderer = SubmeshRenderer;
-
 export default SubmeshRenderer;

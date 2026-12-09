@@ -129,5 +129,4 @@ abstract class PostProcessRenderStage extends RenderStage {
 	}
 }
 
-globalThis.PostProcessRenderStage = PostProcessRenderStage;
 export default PostProcessRenderStage;

@@ -68,5 +68,4 @@ class UniformBlock {
 	}
 }
 
-globalThis.UniformBlock = UniformBlock;
 export default UniformBlock;

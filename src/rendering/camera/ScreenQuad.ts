@@ -67,5 +67,4 @@ class ScreenQuad {
 	}
 }
 
-globalThis.ScreenQuad = ScreenQuad;
 export default ScreenQuad;

@@ -22,5 +22,4 @@ class TypeReference extends Serializable {
 	}
 }
 
-globalThis.TypeReference = TypeReference;
 export default TypeReference;

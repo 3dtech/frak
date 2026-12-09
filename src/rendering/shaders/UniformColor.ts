@@ -27,5 +27,4 @@ class UniformColor extends UniformVec4 {
 	}
 }
 
-globalThis.UniformColor = UniformColor;
 export default UniformColor;

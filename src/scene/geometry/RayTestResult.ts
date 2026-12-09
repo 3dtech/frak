@@ -71,5 +71,4 @@ globalThis.RayTestLocalCache = [
 	vec3.create()
 ];
 
-globalThis.RayTestResult = RayTestResult;
 export default RayTestResult;

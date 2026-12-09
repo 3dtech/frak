@@ -165,6 +165,4 @@ function merge<A extends {}>(a: A, b: Partial<A>): A {
 	return a;
 }
 
-globalThis.FrakCallback = FrakCallback;
-globalThis.FRAK = FRAK;
 export {FRAK as default, FrakCallback, merge, stringHash};

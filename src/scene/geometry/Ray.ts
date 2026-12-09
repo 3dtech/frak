@@ -299,5 +299,4 @@ class Ray {
 	}
 }
 
-globalThis.Ray = Ray;
 export default Ray;

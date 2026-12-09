@@ -223,6 +223,5 @@ class RenderingContext {
 	}
 }
 
-globalThis.RenderingContext = RenderingContext;
 export type { Canvas };
 export { RenderingContext as default };

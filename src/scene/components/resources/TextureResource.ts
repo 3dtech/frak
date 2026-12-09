@@ -38,5 +38,4 @@ class TextureResource extends Resource {
 	onLoaded() {}
 }
 
-globalThis.TextureResource = TextureResource;
 export default TextureResource;

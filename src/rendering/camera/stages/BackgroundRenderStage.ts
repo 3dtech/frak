@@ -62,5 +62,4 @@ class BackgroundRenderStage extends PBRRenderStage {
 	}
 }
 
-globalThis.BackgroundRenderStage = BackgroundRenderStage;
 export default BackgroundRenderStage;

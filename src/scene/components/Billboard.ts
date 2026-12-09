@@ -43,5 +43,4 @@ class Billboard extends Component {
 	}
 }
 
-globalThis.Billboard = Billboard;
 export default Billboard;

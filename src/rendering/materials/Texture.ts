@@ -106,7 +106,6 @@ class Texture extends BaseTexture {
 		this.loaded = true;
 	}
 
-
 	/** Updates texture by uploading new image
 		@param context RenderingContext instance
 		@param inputImage Image or canvas element */
@@ -175,5 +174,4 @@ class Texture extends BaseTexture {
 	}
 }
 
-globalThis.Texture = Texture;
 export default Texture;

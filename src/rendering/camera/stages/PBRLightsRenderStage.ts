@@ -94,5 +94,4 @@ class PBRLightsRenderStage extends PBRRenderStage {
 	}
 }
 
-globalThis.PBRLightsRenderStage = PBRLightsRenderStage;
 export default PBRLightsRenderStage;

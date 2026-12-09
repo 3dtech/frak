@@ -239,7 +239,6 @@ class OrbitController extends FlightController {
 		if(this.doZoomOut) this.zoomOut();
 	}
 
-
 	/** Rotates when dragging with rotateButton, pans when dragging with panButton */
 	onMouseMove(position, button, delta): any {
 		if(this.rotateButton!==false && button == this.rotateButton) this.rotate(delta[1], delta[0]);
@@ -317,5 +316,4 @@ class OrbitController extends FlightController {
 	}
 }
 
-globalThis.OrbitController = OrbitController;
 export default OrbitController;

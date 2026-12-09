@@ -30,5 +30,4 @@ class Collider extends Component {
 	}
 }
 
-globalThis.Collider = Collider;
 export default Collider;

@@ -43,5 +43,4 @@ class PBRPipeline extends PostProcessRenderStage {
 	}
 }
 
-globalThis.PBRPipeline = PBRPipeline;
 export default PBRPipeline;

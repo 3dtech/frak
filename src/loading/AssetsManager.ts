@@ -195,5 +195,4 @@ class AssetsManager {
 	}
 }
 
-globalThis.AssetsManager = AssetsManager;
 export default AssetsManager;

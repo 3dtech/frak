@@ -493,7 +493,6 @@ class Node extends Serializable {
 		return bb;
 	}
 
-
 	/**
 	 * Recomputes transform.absolute of all descendants from their relative transforms, and calls
 	 * onUpdateTransform on this node's components. The scene does this once per frame; call it
@@ -531,5 +530,4 @@ class Node extends Serializable {
 	}
 }
 
-globalThis.FrakNode = Node;
 export default Node;

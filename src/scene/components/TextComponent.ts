@@ -281,5 +281,4 @@ class TextComponent extends MeshComponent {
 	}
 }
 
-globalThis.TextComponent = TextComponent;
 export default TextComponent;

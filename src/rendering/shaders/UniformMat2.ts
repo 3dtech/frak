@@ -17,5 +17,4 @@ class UniformMat2 extends Uniform {
 	}
 }
 
-globalThis.UniformMat2 = UniformMat2;
 export default UniformMat2;

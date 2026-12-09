@@ -90,5 +90,4 @@ class SmoothOrbitController extends OrbitController {
 	}
 }
 
-globalThis.SmoothOrbitController = SmoothOrbitController;
 export default SmoothOrbitController;

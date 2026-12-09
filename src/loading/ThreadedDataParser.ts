@@ -45,5 +45,4 @@ class ThreadedDataParser extends DataParser {
 	}
 }
 
-globalThis.ThreadedDataParser = ThreadedDataParser;
 export default ThreadedDataParser;

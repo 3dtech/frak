@@ -190,5 +190,4 @@ function TerrainMesh() {
 	};
 }
 
-globalThis.TerrainMesh = TerrainMesh;
 export default TerrainMesh;

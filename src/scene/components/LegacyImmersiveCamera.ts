@@ -206,5 +206,4 @@ class LegacyImmersiveCamera extends CameraComponent {
 	}
 }
 
-globalThis.LegacyImmersiveCamera = LegacyImmersiveCamera;
 export default LegacyImmersiveCamera;

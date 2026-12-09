@@ -891,5 +891,4 @@ class Engine {
 	}
 }
 
-globalThis.Engine = Engine;
 export default Engine;

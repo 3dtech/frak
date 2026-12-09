@@ -35,6 +35,4 @@ class LineRenderer extends Renderer {
 
 }
 
-globalThis.LineRenderer = LineRenderer;
-
 export default LineRenderer;

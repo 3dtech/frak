@@ -30,5 +30,4 @@ class ModelDescriptor extends Descriptor {
 	}
 }
 
-globalThis.ModelDescriptor = ModelDescriptor;
 export default ModelDescriptor;

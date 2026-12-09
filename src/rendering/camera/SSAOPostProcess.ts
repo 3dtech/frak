@@ -49,5 +49,4 @@ class SSAOPostProcess extends PostProcess {
 	}
 }
 
-globalThis.SSAOPostProcess = SSAOPostProcess;
 export default SSAOPostProcess;

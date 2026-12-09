@@ -49,5 +49,4 @@ class ShaderDescriptor extends Descriptor {
 	}
 }
 
-globalThis.ShaderDescriptor = ShaderDescriptor;
 export default ShaderDescriptor;

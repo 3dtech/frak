@@ -36,5 +36,4 @@ globalThis.BoundingVolumeVectorCache = [
 	vec3.create()
 ];
 
-globalThis.BoundingVolume = BoundingVolume;
 export default BoundingVolume;

@@ -133,5 +133,4 @@ class CanvasBoardComponent extends MeshComponent {
 	}
 }
 
-globalThis.CanvasBoardComponent = CanvasBoardComponent;
 export default CanvasBoardComponent;

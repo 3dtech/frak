@@ -326,5 +326,4 @@ class Scene extends Serializable {
 	}
 }
 
-globalThis.Scene = Scene;
 export default Scene;

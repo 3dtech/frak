@@ -11,5 +11,4 @@ class UniformInt extends Uniform {
 	}
 }
 
-globalThis.UniformInt = UniformInt;
 export default UniformInt;

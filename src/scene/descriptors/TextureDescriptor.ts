@@ -39,5 +39,4 @@ class TextureDescriptor extends Descriptor {
 	}
 }
 
-globalThis.TextureDescriptor = TextureDescriptor;
 export default TextureDescriptor;

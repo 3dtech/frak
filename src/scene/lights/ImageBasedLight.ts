@@ -47,5 +47,4 @@ class ImageBasedLight extends Light {
 	onContextRestored(context) {}
 }
 
-globalThis.ImageBasedLight = ImageBasedLight;
 export default ImageBasedLight;

@@ -352,6 +352,4 @@ class LineRendererComponent extends RendererComponent {
 	}
 }
 
-globalThis.LineRendererComponent = LineRendererComponent;
-
 export default LineRendererComponent;

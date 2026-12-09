@@ -301,5 +301,4 @@ class Submesh {
 	}
 }
 
-globalThis.Submesh = Submesh;
 export default Submesh;

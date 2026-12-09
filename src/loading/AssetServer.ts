@@ -233,7 +233,5 @@ class AssetServer {
 	}
 }
 
-globalThis.Asset = Asset;
-globalThis.AssetServer = AssetServer;
 export { Asset, type AssetBytes, type AssetReader };
 export default AssetServer;

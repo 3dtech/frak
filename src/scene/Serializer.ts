@@ -148,5 +148,4 @@ class Serializer {
 	}
 }
 
-globalThis.Serializer = Serializer;
 export default Serializer;

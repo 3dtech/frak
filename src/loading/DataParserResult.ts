@@ -1,5 +1,4 @@
 
-
 /**
  * Helper class for constructing the parser result.
  **/
@@ -165,5 +164,4 @@ class DataParserResult {
 	}
 }
 
-globalThis.DataParserResult = DataParserResult;
 export default DataParserResult;

@@ -82,5 +82,4 @@ class RenderTarget {
 	onContextRestored(context: RenderingContext) { }
 }
 
-globalThis.RenderTarget = RenderTarget;
 export default RenderTarget;

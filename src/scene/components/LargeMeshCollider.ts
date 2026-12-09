@@ -141,5 +141,4 @@ class LargeMeshCollider extends Collider {
 	}
 }
 
-globalThis.LargeMeshCollider = LargeMeshCollider;
 export default LargeMeshCollider;

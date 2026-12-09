@@ -53,5 +53,4 @@ class CustomRenderStage extends PBRRenderStage {
 	}
 }
 
-globalThis.CustomRenderStage = CustomRenderStage;
 export default CustomRenderStage;

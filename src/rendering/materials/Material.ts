@@ -230,6 +230,4 @@ class Material extends Serializable {
 	}
 }
 
-globalThis.Material = Material;
-
 export { Material as default, MaterialProperties, RendererType, TransparencyType };

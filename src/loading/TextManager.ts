@@ -53,5 +53,4 @@ class TextManager extends Manager<TextDescriptor, TextResource> {
 	}
 }
 
-globalThis.TextManager = TextManager;
 export default TextManager;

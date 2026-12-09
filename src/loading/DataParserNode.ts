@@ -16,5 +16,4 @@ class DataParserNode {
 	}
 }
 
-globalThis.DataParserNode = DataParserNode;
 export default DataParserNode;

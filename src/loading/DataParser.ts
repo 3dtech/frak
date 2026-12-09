@@ -631,5 +631,4 @@ class DataParser {
 	}
 }
 
-globalThis.DataParser = DataParser;
 export default DataParser;

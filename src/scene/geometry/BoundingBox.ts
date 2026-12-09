@@ -420,5 +420,4 @@ function PointInTriangle2D(p1, p2, p3, pt) {
 	return false;
 }
 
-globalThis.BoundingBox = BoundingBox;
 export default BoundingBox;

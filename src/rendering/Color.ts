@@ -59,5 +59,4 @@ class Color {
 	}
 }
 
-globalThis.Color = Color;
 export default Color;

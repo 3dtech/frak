@@ -59,5 +59,4 @@ class Mesh {
 	}
 }
 
-globalThis.Mesh = Mesh;
 export default Mesh;

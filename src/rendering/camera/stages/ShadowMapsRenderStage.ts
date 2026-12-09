@@ -123,5 +123,4 @@ class ShadowMapsRenderStage extends RenderStage {
 	}
 }
 
-globalThis.ShadowMapsRenderStage = ShadowMapsRenderStage;
 export default ShadowMapsRenderStage;

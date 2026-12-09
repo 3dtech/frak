@@ -230,5 +230,4 @@ class Manager<T extends Descriptor, R> {
 	}
 }
 
-globalThis.Manager = Manager;
 export default Manager;

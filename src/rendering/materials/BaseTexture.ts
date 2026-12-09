@@ -177,6 +177,4 @@ class BaseTexture extends Serializable {
 
 }
 
-globalThis.BaseTexture = BaseTexture;
-
 export { BaseTexture as default, TextureOptions };

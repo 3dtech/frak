@@ -199,5 +199,4 @@ class MeshRendererComponent extends RendererComponent {
 	}
 }
 
-globalThis.MeshRendererComponent = MeshRendererComponent;
 export default MeshRendererComponent;

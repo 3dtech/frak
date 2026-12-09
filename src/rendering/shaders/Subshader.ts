@@ -87,5 +87,4 @@ class Subshader {
 	}
 }
 
-globalThis.Subshader = Subshader;
 export {Subshader as default, VERTEX_SHADER, FRAGMENT_SHADER};

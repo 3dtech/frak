@@ -5,7 +5,6 @@ import RenderBufferVAO from 'rendering/buffers/RenderBufferVAO';
  */
 class TrianglesRenderBufferVAO extends RenderBufferVAO {
 
-
 	/** Constructor
 		@param context Rendering context
 		@param faces Faces buffer with size that divides with 3 [f0i, f0j, f0k, f1i, f1j, f1k, ...]
@@ -20,5 +19,4 @@ class TrianglesRenderBufferVAO extends RenderBufferVAO {
 	}
 }
 
-globalThis.TrianglesRenderBufferVAO = TrianglesRenderBufferVAO;
 export default TrianglesRenderBufferVAO;

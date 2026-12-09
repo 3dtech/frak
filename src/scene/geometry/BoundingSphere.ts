@@ -117,5 +117,4 @@ class BoundingSphere extends BoundingVolume {
 	}
 }
 
-globalThis.BoundingSphere = BoundingSphere;
 export default BoundingSphere;

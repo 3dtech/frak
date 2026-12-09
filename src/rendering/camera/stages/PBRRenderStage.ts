@@ -34,5 +34,4 @@ class PBRRenderStage extends RenderStage {
 	}
 }
 
-globalThis.PBRRenderStage = PBRRenderStage;
 export default PBRRenderStage;
