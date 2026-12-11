@@ -18,7 +18,9 @@ class BuffersRenderStage extends RenderStage {
 		s.bindUniforms(m.uniforms);
 		s.bindSamplers(m.samplers);
 	};
-	private activeAmbient = false;
+	// Uniform values are stored per GL program, so whether the ambient uniform needs resetting has to be tracked per
+	// shader variant. A shader that's not in the map is treated as possibly having a stale ambient value.
+	private ambientBound = new WeakMap<Shader, boolean>();
 	private noAmbientUniforms = {
 		ambient: new UniformColor(new Color(0, 0, 0, 0))
 	};
@@ -36,12 +38,12 @@ class BuffersRenderStage extends RenderStage {
 			// We overwrite the material bind function to handle legacy ambient for objects that don't have the ambient
 			// uniform set. This is so a previous object's ambient value doesn't bleed into the next object.
 			this.materialBind = (m: Material, s: Shader) => {
-				const activeAmbient = Object.hasOwn(m.uniforms, 'ambient');
-				if (this.activeAmbient && !activeAmbient) {
+				const hasAmbient = Object.hasOwn(m.uniforms, 'ambient');
+				if (!hasAmbient && this.ambientBound.get(s) !== false) {
 					s.bindUniforms(this.noAmbientUniforms);
 				}
 
-				this.activeAmbient = activeAmbient;
+				this.ambientBound.set(s, hasAmbient);
 
 				s.bindUniforms(m.uniforms);
 				s.bindSamplers(m.samplers);
@@ -68,8 +70,6 @@ class BuffersRenderStage extends RenderStage {
 		gl.stencilMask(0xFF);
 		gl.stencilFunc(gl.ALWAYS, 1, 0xFF);
 		gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
-
-		this.activeAmbient = true;	// So we bind (lack of) ambient for the first renderer
 	}
 
 	onPostRender(context: RenderingContext, scene: Scene, camera: Camera): any {

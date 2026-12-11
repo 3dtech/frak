@@ -34,7 +34,9 @@ class TransparentRenderStage extends RenderStage {
 		s.bindUniforms(this.ambientLightUniform);
 		s.bindUniforms(m.uniforms);
 	};
-	private activeAmbient = false;
+	// Uniform values are stored per GL program, so whether the ambient uniform needs resetting has to be tracked per
+	// shader variant. A shader that's not in the map is treated as possibly having a stale ambient value.
+	private readonly ambientBound = new WeakMap<Shader, boolean>();
 	private readonly noAmbientUniform = {
 		ambient: new UniformColor(new Color(0, 0, 0, 0)),
 	};
@@ -45,12 +47,12 @@ class TransparentRenderStage extends RenderStage {
 			this.shadowDefinitions.addDefinition("LEGACY_AMBIENT");
 
 			this.materialBind = (m: Material, s: Shader) => {
-				const activeAmbient = Object.hasOwn(m.uniforms, "ambient");
-				if (this.activeAmbient && !activeAmbient) {
+				const hasAmbient = Object.hasOwn(m.uniforms, "ambient");
+				if (!hasAmbient && this.ambientBound.get(s) !== false) {
 					s.bindUniforms(this.noAmbientUniform);
 				}
 
-				this.activeAmbient = activeAmbient;
+				this.ambientBound.set(s, hasAmbient);
 
 				s.bindUniforms(this.ambientLightUniform);
 				s.bindUniforms(m.uniforms);
@@ -78,11 +80,6 @@ class TransparentRenderStage extends RenderStage {
 			type: scene.light instanceof ImageBasedLight ? "ibl" : "directional",
 			light: scene.light,
 		};
-	}
-
-	onPreRender(context: RenderingContext, scene: Scene, camera: Camera) {
-		super.onPreRender(context, scene, camera);
-		this.activeAmbient = true;	// So we bind (lack of) ambient for the first renderer
 	}
 
 	onPostRender(context: RenderingContext, scene: Scene, camera: Camera): any {
