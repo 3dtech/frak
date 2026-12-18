@@ -25,8 +25,8 @@ vec4 clipNearPlane(vec4 a, vec4 b) {
 }
 
 void main() {
-	vec4 pA = projection * model * view * vec4(pointA, 1.0);
-	vec4 pB = projection * model * view * vec4(pointB, 1.0);
+	vec4 pA = projection * view * model * vec4(pointA, 1.0);
+	vec4 pB = projection * view * model * vec4(pointB, 1.0);
 	pA = clipNearPlane(pA, pB);
 	pB = clipNearPlane(pB, pA);
 

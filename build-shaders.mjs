@@ -56,7 +56,7 @@ async function main() {
 		js += `\t},\n`;
 	}
 
-	js += `};\n\nglobalThis.BuiltInShaders = BuiltInShaders;\nexport default BuiltInShaders;\n`;
+	js += `};\n\nexport default BuiltInShaders;\n`;
 
 	await writeFile(OUTPUT_PATH, js);
 }
